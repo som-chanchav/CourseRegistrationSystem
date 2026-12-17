@@ -1,0 +1,50 @@
+@model List<Teacher>
+@{
+    ViewData["Title"] = "Teacher Management";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="fw-bold text-uni mb-0">Teacher Management</h2>
+        <p class="small text-muted mb-0">Faculty IDs (<code>TCH-NNN</code>) are automatically generated when adding a new instructor.</p>
+    </div>
+    <a asp-action="TeacherForm" class="btn btn-uni btn-sm">+ Add Teacher</a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Teacher ID</th>
+                    <th>Full Name &amp; Specialization</th>
+                    <th>Department</th>
+                    <th>Email &amp; Office</th>
+                    <th>Courses</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model)
+                {
+                    <tr>
+                        <td class="font-monospace fw-bold text-primary">@t.TeacherCode</td>
+                        <td>
+                            <div class="fw-semibold">@t.FullName</div>
+                            <div class="text-muted">@t.Specialization</div>
+                        </td>
+                        <td>@t.Department.DepartmentName</td>
+                        <td>
+                            <div>@t.Email</div>
+                            <div class="text-muted">@t.OfficeLocation</div>
+                        </td>
+                        <td>@t.Courses.Count</td>
+                        <td class="text-end">
+                            <a asp-action="TeacherForm" asp-route-id="@t.Id" class="btn btn-outline-secondary btn-sm">Edit</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

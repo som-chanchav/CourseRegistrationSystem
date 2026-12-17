@@ -1,0 +1,88 @@
+@model List<Enrollment>
+@{
+    ViewData["Title"] = "Enrollment & Account Office Review";
+    var status = ViewBag.StatusFilter as string ?? "";
+    var payment = ViewBag.PaymentFilter as string ?? "";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h2 class="fw-bold text-uni mb-1">Enrollments &amp; Account Office Payment Review</h2>
+        <p class="small text-muted mb-0">Paid enrollments require University Account Office receipt verification and verified student ID before approval.</p>
+    </div>
+    <a asp-action="ExportReportCsv" asp-route-ReportType="enrollments" class="btn btn-outline-secondary btn-sm fw-semibold"><i class="bi bi-download me-1"></i>Download Enrollment Report CSV</a>
+</div>
+
+<div class="btn-group btn-group-sm mb-3">
+    <a asp-action="Enrollments" class="btn @(string.IsNullOrEmpty(status) && string.IsNullOrEmpty(payment) ? "btn-uni" : "btn-outline-secondary")">All</a>
+    <a asp-action="Enrollments" asp-route-status="Pending" class="btn @(status == "Pending" ? "btn-warning" : "btn-outline-warning text-dark")">Pending Approval</a>
+    <a asp-action="Enrollments" asp-route-paymentStatus="Unpaid" class="btn @(payment == "Unpaid" ? "btn-danger" : "btn-outline-danger")">Unpaid (Account Office)</a>
+    <a asp-action="Enrollments" asp-route-status="Approved" class="btn @(status == "Approved" ? "btn-success" : "btn-outline-success")">Approved</a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Code</th>
+                    <th>Student &amp; Office ID</th>
+                    <th>Course</th>
+                    <th>Account Office Payment</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var e in Model)
+                {
+                    <tr>
+                        <td class="font-monospace">@e.EnrollmentCode</td>
+                        <td>
+                            <div class="fw-semibold">@e.Student.FirstName @e.Student.LastName (<span class="font-monospace">@e.Student.StudentId</span>)</div>
+                            <span class="badge @(e.Student.IdVerified ? "bg-success-subtle text-success" : "bg-warning text-dark")">
+                                @(e.Student.IdVerified ? "Office ID Verified" : "Pending ID Check")
+                            </span>
+                        </td>
+                        <td>@e.Course.CourseCode — @e.Course.CourseName</td>
+                        <td>
+                            @if (e.PaymentStatus == "Waived")
+                            {
+                                <span class="badge bg-success-subtle text-success">Waived ($0)</span>
+                            }
+                            else if (e.PaymentStatus == "Paid")
+                            {
+                                <span class="badge bg-success">Paid ($@e.PaymentAmount)</span>
+                                <div class="text-muted font-monospace" style="font-size:11px;">@e.PaymentReceiptNumber</div>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">Unpaid ($@e.PaymentAmount due)</span>
+                            }
+                        </td>
+                        <td>
+                            <span class="badge @(e.Status == "Approved" ? "bg-success" : e.Status == "Pending" ? "bg-warning text-dark" : "bg-secondary")">@e.Status</span>
+                        </td>
+                        <td class="text-end">
+                            @if (e.PaymentStatus == "Unpaid")
+                            {
+                                <a asp-action="VerifyPayment" asp-route-id="@e.Id" class="btn btn-outline-primary btn-sm">Confirm Receipt</a>
+                            }
+                            @if (e.Status == "Pending")
+                            {
+                                <form asp-action="ApproveEnrollment" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@e.Id" />
+                                    <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                                </form>
+                                <form asp-action="RejectEnrollment" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@e.Id" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,55 @@
+@model Classroom
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Add Classroom" : $"Edit Room: {Model.RoomCode}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm p-4">
+            <h4 class="fw-bold text-uni mb-3">@ViewData["Title"]</h4>
+            <form asp-action="ClassroomForm" method="post">
+                <input type="hidden" asp-for="Id" />
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="RoomCode" class="form-label small fw-semibold"></label>
+                        <input asp-for="RoomCode" class="form-control font-monospace text-uppercase" />
+                    </div>
+                    <div class="col-md-8">
+                        <label asp-for="RoomName" class="form-label small fw-semibold"></label>
+                        <input asp-for="RoomName" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Building" class="form-label small fw-semibold"></label>
+                        <input asp-for="Building" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Floor" class="form-label small fw-semibold"></label>
+                        <input asp-for="Floor" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Capacity" class="form-label small fw-semibold"></label>
+                        <input asp-for="Capacity" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="RoomType" class="form-label small fw-semibold"></label>
+                        <select asp-for="RoomType" class="form-select">
+                            <option>Lecture Hall</option>
+                            <option>Computer Lab</option>
+                            <option>Seminar Room</option>
+                            <option>Workshop Room</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Equipment" class="form-label small fw-semibold"></label>
+                        <input asp-for="Equipment" class="form-control" />
+                    </div>
+                </div>
+                <div class="mt-4 d-flex justify-content-end gap-2">
+                    <a asp-action="Classrooms" class="btn btn-outline-secondary btn-sm">Cancel</a>
+                    <button type="submit" class="btn btn-uni btn-sm">Save Classroom</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

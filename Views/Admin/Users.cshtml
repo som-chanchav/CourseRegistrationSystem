@@ -1,0 +1,115 @@
+@model UsersManagementViewModel
+@{
+    ViewData["Title"] = "User Management";
+}
+
+<!-- Create User Account -->
+<div class="card border shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+        <h2 class="h6 fw-bold text-uni mb-0">Provision System Account (Admin / Student)</h2>
+        <div class="small text-muted">Student accounts automatically receive a generated Student ID (<code>STU-YYYY-NNN</code>).</div>
+    </div>
+    <div class="card-body">
+        <form asp-action="CreateUser" method="post" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small mb-1">First Name *</label>
+                <input name="FirstName" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Last Name *</label>
+                <input name="LastName" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Email *</label>
+                <input name="Email" type="email" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Role *</label>
+                <select name="Role" class="form-select form-select-sm">
+                    <option value="Admin">Admin</option>
+                    <option value="Student">Student</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Initial Password *</label>
+                <input name="Password" type="password" minlength="6" class="form-control form-control-sm" required placeholder="Min 6 chars + A1a" />
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-uni btn-sm w-100 fw-semibold">Create</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Accounts Table -->
+<div class="card border shadow-sm mb-4">
+    <div class="card-header bg-white fw-bold py-3">Registered System Accounts (@Model.Users.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>User</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Department / ID</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model.Users)
+                {
+                    <tr>
+                        <td class="fw-semibold">@u.FullName</td>
+                        <td class="text-muted">@u.Email</td>
+                        <td>
+                            <span class="badge @(u.Role == "Admin" ? "bg-primary-subtle text-primary border border-primary-subtle" : "bg-light text-dark border")">@u.Role</span>
+                        </td>
+                        <td class="text-muted">
+                            @(u.Role == "Admin" ? "Registrar Office" : $"{u.StudentId ?? "Pending"} · {u.DepartmentName}")
+                        </td>
+                        <td>
+                            <span class="badge @(u.IsActive ? "bg-success" : "bg-secondary")">@(u.IsActive ? "Active" : "Inactive")</span>
+                        </td>
+                        <td class="text-end">
+                            <form asp-action="ToggleUserStatus" method="post" class="d-inline">
+                                <input type="hidden" name="id" value="@u.Id" />
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">@(u.IsActive ? "Deactivate" : "Activate")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Audit Logs -->
+<div class="card border shadow-sm">
+    <div class="card-header bg-white fw-bold py-3">
+        <i class="bi bi-shield-check text-primary me-2"></i>Recent Security &amp; Administrative Audit Logs
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Timestamp (UTC)</th>
+                    <th>Event Type</th>
+                    <th>Target</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var log in Model.AuditLogs)
+                {
+                    <tr>
+                        <td class="font-monospace text-muted">@log.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="font-monospace fw-bold text-uni">@log.EventType</td>
+                        <td>@log.TargetType #@log.TargetId</td>
+                        <td>@log.Details</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

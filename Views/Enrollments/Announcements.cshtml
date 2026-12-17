@@ -1,0 +1,55 @@
+@model List<Announcement>
+@{
+    ViewData["Title"] = "Announcements & Promotions";
+    var promos = ViewBag.Promotions as List<Promotion> ?? new List<Promotion>();
+}
+
+@if (promos.Any())
+{
+    <div class="mb-4">
+        <h2 class="h5 fw-bold text-uni mb-3">Active Tuition Promotions</h2>
+        <div class="row g-3">
+            @foreach (var p in promos)
+            {
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm text-white" style="background: linear-gradient(90deg, #0F294A, #1D4ED8);">
+                        <div class="card-body">
+                            <div class="small text-warning fw-bold font-monospace">@p.DiscountPercent% OFF · CODE: @p.PromoCode</div>
+                            <h5 class="fw-bold mt-1">@(string.IsNullOrWhiteSpace(p.Headline) ? p.Title : p.Headline)</h5>
+                            <p class="small text-light opacity-75 mb-2">@p.Description</p>
+                            <div class="small text-light opacity-75">Valid @p.StartDate.ToString("MMM dd, yyyy") – @p.EndDate.ToString("MMM dd, yyyy")</div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<h2 class="h5 fw-bold text-uni mb-3">University Registrar Announcements</h2>
+<div class="row g-3">
+    @if (!Model.Any())
+    {
+        <div class="col-12">
+            <div class="card border shadow-sm p-4 text-center text-muted small">No active announcements at this time.</div>
+        </div>
+    }
+    @foreach (var a in Model)
+    {
+        <div class="col-md-6">
+            <div class="card border shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <h5 class="h6 fw-bold text-dark mb-0">@a.Title</h5>
+                        <span class="badge bg-primary-subtle text-primary">Active</span>
+                    </div>
+                    <p class="small text-muted mb-3">@a.Content</p>
+                    <div class="small text-secondary border-top pt-2">
+                        Posted @a.CreatedAt.ToString("MMM dd, yyyy")
+                        @(a.ExpiryDate.HasValue ? $" · Expires {a.ExpiryDate.Value.ToString("MMM dd, yyyy")}" : "")
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

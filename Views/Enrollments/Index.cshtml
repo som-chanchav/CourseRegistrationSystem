@@ -1,0 +1,93 @@
+@model List<Enrollment>
+@{
+    ViewData["Title"] = "My Course Enrollments";
+    var student = ViewBag.Student as ApplicationUser;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h2 class="fw-bold text-uni mb-0">My Course Registrations</h2>
+        <p class="text-muted small mb-0">
+            Student ID: <strong class="font-monospace text-dark">@student?.StudentId</strong> · Office ID Status:
+            <span class="badge @(student?.IdVerified == true ? "bg-success" : "bg-warning text-dark")">
+                @(student?.IdVerified == true ? "ID Verified" : "Pending University Office Check")
+            </span>
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="Courses" asp-action="Index" class="btn btn-uni btn-sm">+ Browse Courses</a>
+        <a asp-action="Schedule" class="btn btn-outline-secondary btn-sm">Printable Schedule</a>
+        <a asp-action="Summary" class="btn btn-outline-secondary btn-sm">Official Summary</a>
+        <a asp-action="DownloadSummaryCsv" class="btn btn-outline-primary btn-sm"><i class="bi bi-download me-1"></i>Download CSV</a>
+    </div>
+</div>
+
+@if (student != null && (!student.IdVerified || student.ApprovalStatus == "Pending"))
+{
+    <div class="alert alert-warning small">
+        <strong>University Office Physical ID Verification Required:</strong> Please bring your physical National ID / Passport (<code>@student.NationalIdNumber</code>) to the University Office so Administration can verify your details and approve your account.
+    </div>
+}
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Code</th>
+                    <th>Course</th>
+                    <th>Account Office Payment</th>
+                    <th>Enrollment Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-4">No enrollments yet. Browse the catalog to register.</td></tr>
+                }
+                @foreach (var e in Model)
+                {
+                    <tr>
+                        <td class="font-monospace">@e.EnrollmentCode</td>
+                        <td>
+                            <div class="fw-semibold">@e.Course.CourseCode — @e.Course.CourseName</div>
+                            <div class="text-muted">@e.Course.Department.DepartmentName · @e.Course.CreditHours Credits</div>
+                        </td>
+                        <td>
+                            @if (e.PaymentStatus == "Waived")
+                            {
+                                <span class="badge bg-success-subtle text-success">Waived ($0 Free Course)</span>
+                            }
+                            else if (e.PaymentStatus == "Paid")
+                            {
+                                <span class="badge bg-success">Paid ($@e.PaymentAmount)</span>
+                                <div class="text-muted font-monospace" style="font-size:11px;">Receipt: @e.PaymentReceiptNumber</div>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">Unpaid — Pay $@e.PaymentAmount at Account Office</span>
+                                @if (e.PaymentDeadline.HasValue)
+                                {
+                                    <div class="text-danger" style="font-size:11px;">Before @e.PaymentDeadline.Value.ToString("MMM dd, yyyy")</div>
+                                }
+                            }
+                        </td>
+                        <td>
+                            <span class="badge @(e.Status == "Approved" ? "bg-success" : e.Status == "Pending" ? "bg-warning text-dark" : "bg-secondary")">@e.Status</span>
+                        </td>
+                        <td class="text-end">
+                            @if (e.Status == "Pending" || e.Status == "Approved")
+                            {
+                                <form asp-action="Cancel" method="post" class="d-inline" onsubmit="return confirm('Cancel this enrollment?');">
+                                    <input type="hidden" name="id" value="@e.Id" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Cancel</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

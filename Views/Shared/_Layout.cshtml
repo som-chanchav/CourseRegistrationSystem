@@ -1,0 +1,351 @@
+@using Microsoft.AspNetCore.Identity
+@using CourseRegistrationSystem.Data
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@inject ApplicationDbContext Db
+@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var isSignedIn = SignInManager.IsSignedIn(User);
+    var isAdmin = isSignedIn && User.IsInRole("Admin");
+    var isPortalRoute = isSignedIn && (
+        ctrl == "Admin" ||
+        ctrl == "Enrollments" ||
+        (ctrl == "Account" && act == "Profile"));
+
+    ApplicationUser? currentUser = isSignedIn ? await UserManager.GetUserAsync(User) : null;
+    var initials = currentUser != null
+        ? $"{(currentUser.FirstName.Length > 0 ? currentUser.FirstName[0] : 'U')}{(currentUser.LastName.Length > 0 ? currentUser.LastName[0] : ' ')}"
+            .Trim().ToUpperInvariant()
+        : "U";
+
+    var bellItems = new List<(string Title, string Detail, string Tone, string Url)>();
+    if (isAdmin)
+    {
+        var pendingIds = Db.Users.Count(u => u.StudentId != null && (u.ApprovalStatus == "Pending" || !u.IdVerified));
+        var pendingEnr = Db.Enrollments.Count(e => e.Status == "Pending");
+        var unpaidEnr = Db.Enrollments.Count(e => e.Status == "Pending" && e.PaymentStatus == "Unpaid");
+        if (pendingIds > 0)
+            bellItems.Add(($"{pendingIds} Student ID Check(s) Pending", "Verify physical National ID at University Office.", "warning", Url.Action("Students", "Admin", new { approvalStatus = "Pending" }) ?? "#"));
+        if (pendingEnr > 0)
+            bellItems.Add(($"{pendingEnr} Course Approval(s) Pending", $"{unpaidEnr} awaiting Account Office receipt confirmation.", "danger", Url.Action("Enrollments", "Admin", new { status = "Pending" }) ?? "#"));
+    }
+    else if (isSignedIn)
+    {
+        var now = DateTime.UtcNow;
+        var activeAnns = Db.Announcements
+            .Where(a => a.IsActive && (!a.ExpiryDate.HasValue || a.ExpiryDate >= now))
+            .OrderByDescending(a => a.CreatedAt)
+            .Take(5)
+            .ToList();
+        foreach (var ann in activeAnns)
+        {
+            bellItems.Add((ann.Title, ann.Content, "info", Url.Action("Announcements", "Enrollments") ?? "#"));
+        }
+    }
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - University Course Registration</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <style>
+        :root {
+            --uni-navy: #0F294A;
+            --uni-blue: #1D4ED8;
+            --uni-bg: #F8FAFC;
+        }
+        body { background-color: var(--uni-bg); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0F172A; }
+        .navbar-uni { background-color: var(--uni-navy); }
+        .btn-uni { background-color: var(--uni-navy); border-color: var(--uni-navy); color: #fff; }
+        .btn-uni:hover { background-color: #173B68; border-color: #173B68; color: #fff; }
+        .text-uni { color: var(--uni-navy); }
+        .course-cover { height: 185px; width: 100%; object-fit: cover; }
+        .portal-sidebar { width: 260px; min-height: 100vh; background-color: var(--uni-navy); color: #fff; flex-shrink: 0; }
+        .portal-nav-link {
+            display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.85rem;
+            border-radius: 0.5rem; color: #CBD5E1; text-decoration: none; font-size: 0.875rem; font-weight: 500;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .portal-nav-link:hover { background-color: rgba(255,255,255,0.1); color: #fff; }
+        .portal-nav-link.active { background-color: var(--uni-blue); color: #fff; }
+        @@media (max-width: 991.98px) {
+            .portal-sidebar { display: none; }
+        }
+        @@media print {
+            .no-print, .portal-sidebar { display: none !important; }
+            body { background-color: #fff !important; }
+            .print-container { border: none !important; box-shadow: none !important; }
+        }
+    </style>
+</head>
+<body class="d-flex flex-column min-vh-100">
+@if (isPortalRoute)
+{
+    <div class="d-flex flex-grow-1">
+        <!-- Desktop Left Navy Sidebar -->
+        <aside class="portal-sidebar d-none d-lg-flex flex-column border-end border-secondary-subtle no-print">
+            <div class="px-3 py-3 border-bottom border-white border-opacity-10 d-flex align-items-center gap-2">
+                <a asp-controller="Home" asp-action="Index" class="text-white text-decoration-none d-flex align-items-center gap-2 fw-bold">
+                    <span class="rounded bg-white bg-opacity-10 p-1.5 d-inline-flex"><i class="bi bi-mortarboard-fill"></i></span>
+                    <span>University Registrar</span>
+                </a>
+            </div>
+            <div class="px-3 py-2 small text-info border-bottom border-white border-opacity-10">
+                @(isAdmin ? "Administration Console" : "Student Self-Service Portal")
+            </div>
+
+            <nav class="p-2 flex-grow-1 d-flex flex-column gap-1 overflow-auto">
+                @if (isAdmin)
+                {
+                    <a class="portal-nav-link @(act == "Dashboard" ? "active" : "")" asp-controller="Admin" asp-action="Dashboard"><i class="bi bi-grid-1x2"></i> Dashboard</a>
+                    <a class="portal-nav-link @(act is "Students" or "StudentForm" or "VerifyStudent" ? "active" : "")" asp-controller="Admin" asp-action="Students"><i class="bi bi-people"></i> Student Management</a>
+                    <a class="portal-nav-link @(act is "Teachers" or "TeacherForm" ? "active" : "")" asp-controller="Admin" asp-action="Teachers"><i class="bi bi-person-badge"></i> Teacher Management</a>
+                    <a class="portal-nav-link @(act is "Classrooms" or "ClassroomForm" ? "active" : "")" asp-controller="Admin" asp-action="Classrooms"><i class="bi bi-door-open"></i> Classroom Management</a>
+                    <a class="portal-nav-link @(act is "Departments" or "DepartmentForm" ? "active" : "")" asp-controller="Admin" asp-action="Departments"><i class="bi bi-building"></i> Department Management</a>
+                    <a class="portal-nav-link @(act is "Courses" or "CourseForm" ? "active" : "")" asp-controller="Admin" asp-action="Courses"><i class="bi bi-book"></i> Course Management</a>
+                    <a class="portal-nav-link @(act is "Enrollments" or "VerifyPayment" ? "active" : "")" asp-controller="Admin" asp-action="Enrollments"><i class="bi bi-clipboard-check"></i> Enrollment Management</a>
+                    <a class="portal-nav-link @(act == "Settings" ? "active" : "")" asp-controller="Admin" asp-action="Settings"><i class="bi bi-sliders"></i> Registration Settings</a>
+                    <a class="portal-nav-link @(act is "Announcements" or "Promotions" ? "active" : "")" asp-controller="Admin" asp-action="Announcements"><i class="bi bi-megaphone"></i> Announcements &amp; Promos</a>
+                    <a class="portal-nav-link @(act == "Reports" ? "active" : "")" asp-controller="Admin" asp-action="Reports"><i class="bi bi-file-earmark-bar-graph"></i> Reports &amp; Exports</a>
+                    <a class="portal-nav-link @(act == "Users" ? "active" : "")" asp-controller="Admin" asp-action="Users"><i class="bi bi-shield-check"></i> User Management</a>
+                    <a class="portal-nav-link @(ctrl == "Account" && act == "Profile" ? "active" : "")" asp-controller="Account" asp-action="Profile"><i class="bi bi-person"></i> My Profile</a>
+                }
+                else
+                {
+                    <a class="portal-nav-link @(act == "Dashboard" ? "active" : "")" asp-controller="Enrollments" asp-action="Dashboard"><i class="bi bi-grid-1x2"></i> Dashboard</a>
+                    <a class="portal-nav-link @(ctrl == "Courses" ? "active" : "")" asp-controller="Courses" asp-action="Index"><i class="bi bi-book"></i> Browse Courses</a>
+                    <a class="portal-nav-link @(act == "Index" ? "active" : "")" asp-controller="Enrollments" asp-action="Index"><i class="bi bi-clipboard-check"></i> My Courses</a>
+                    <a class="portal-nav-link @(act == "Schedule" ? "active" : "")" asp-controller="Enrollments" asp-action="Schedule"><i class="bi bi-calendar-week"></i> My Schedule</a>
+                    <a class="portal-nav-link @(act == "History" ? "active" : "")" asp-controller="Enrollments" asp-action="History"><i class="bi bi-clock-history"></i> Enrollment History</a>
+                    <a class="portal-nav-link @(act == "Summary" ? "active" : "")" asp-controller="Enrollments" asp-action="Summary"><i class="bi bi-file-earmark-check"></i> Registration Summary</a>
+                    <a class="portal-nav-link @(act == "Announcements" ? "active" : "")" asp-controller="Enrollments" asp-action="Announcements"><i class="bi bi-megaphone"></i> Announcements</a>
+                    <a class="portal-nav-link @(ctrl == "Account" && act == "Profile" ? "active" : "")" asp-controller="Account" asp-action="Profile"><i class="bi bi-person"></i> My Profile</a>
+                }
+            </nav>
+
+            <div class="p-2 border-top border-white border-opacity-10">
+                <a class="portal-nav-link" asp-controller="Home" asp-action="Index"><i class="bi bi-globe"></i> Public Portal Home</a>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="mt-1">
+                    <button type="submit" class="portal-nav-link w-100 border-0 bg-transparent text-start">
+                        <i class="bi bi-box-arrow-right"></i> Sign Out
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Main Portal Right Column -->
+        <div class="flex-grow-1 d-flex flex-column min-w-0">
+            <!-- Top Bar -->
+            <header class="bg-white border-bottom px-3 px-lg-4 py-2 d-flex align-items-center justify-content-between sticky-top no-print" style="min-height: 64px;">
+                <div class="d-flex align-items-center gap-3 min-w-0">
+                    <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar">
+                        <i class="bi bi-list fs-5"></i>
+                    </button>
+                    <div class="min-w-0">
+                        <div class="small text-muted d-none sm:block">
+                            <a asp-controller="Home" asp-action="Index" class="text-decoration-none text-muted">Portal</a> / @(isAdmin ? "Admin" : "Student") / @ViewData["Title"]
+                        </div>
+                        <h1 class="h6 fw-bold mb-0 text-truncate">@ViewData["Title"]</h1>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <!-- Notification Bell Dropdown -->
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary btn-sm position-relative" type="button" data-bs-toggle="dropdown" aria-label="Notifications">
+                            <i class="bi bi-bell"></i>
+                            @if (bellItems.Count > 0)
+                            {
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary" style="font-size:10px;">@bellItems.Count</span>
+                            }
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end p-2 shadow" style="width: 320px; max-height: 360px; overflow-y: auto;">
+                            <div class="fw-bold small px-2 pb-2 border-bottom">@(isAdmin ? "System Alerts" : "University Announcements")</div>
+                            @if (bellItems.Count == 0)
+                            {
+                                <div class="text-muted small text-center py-3">No active notifications.</div>
+                            }
+                            @foreach (var item in bellItems)
+                            {
+                                <a href="@item.Url" class="d-block text-decoration-none rounded p-2 mt-1 border @(item.Tone == "danger" ? "bg-danger-subtle border-danger-subtle text-dark" : item.Tone == "warning" ? "bg-warning-subtle border-warning-subtle text-dark" : "bg-light border-light-subtle text-dark")">
+                                    <div class="fw-semibold small">@item.Title</div>
+                                    <div class="text-muted" style="font-size: 11px;">@item.Detail</div>
+                                </a>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- User Dropdown -->
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
+                            <span class="rounded bg-primary text-white fw-bold d-inline-flex align-items-center justify-content-center" style="width: 26px; height: 26px; font-size: 11px;">@initials</span>
+                            <span class="d-none d-sm-inline text-start lh-sm">
+                                <span class="d-block fw-semibold text-dark" style="font-size: 12px;">@currentUser?.FirstName @currentUser?.LastName</span>
+                                <span class="d-block text-muted" style="font-size: 10px;">@(isAdmin ? "Admin" : $"Student · {currentUser?.StudentId}")</span>
+                            </span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm small">
+                            <li><a class="dropdown-item" asp-controller="Account" asp-action="Profile"><i class="bi bi-person me-2"></i>My Profile</a></li>
+                            <li><a class="dropdown-item" asp-controller="Home" asp-action="Index"><i class="bi bi-globe me-2"></i>Public Home</a></li>
+                            <li><hr class="dropdown-divider" /></li>
+                            <li>
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Mobile Sidebar Drawer -->
+            <div class="offcanvas offcanvas-start text-bg-dark no-print" tabindex="-1" id="mobileSidebar" style="background-color: var(--uni-navy) !important; width: 260px;">
+                <div class="offcanvas-header border-bottom border-white border-opacity-10">
+                    <h5 class="offcanvas-title fs-6 fw-bold">University Registrar</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+                </div>
+                <div class="offcanvas-body d-flex flex-column gap-1 p-2">
+                    @if (isAdmin)
+                    {
+                        <a class="portal-nav-link" asp-controller="Admin" asp-action="Dashboard">Dashboard</a>
+                        <a class="portal-nav-link" asp-controller="Admin" asp-action="Students">Student Management</a>
+                        <a class="portal-nav-link" asp-controller="Admin" asp-action="Teachers">Teacher Management</a>
+                        <a class="portal-nav-link" asp-controller="Admin" asp-action="Classrooms">Classroom Management</a>
+                        <a class="portal-nav-link" asp-controller="Admin" asp-action="Departments">Department Management</a>
+                        <a class="portal-nav-link" asp-controller="Admin" asp-action="Courses">Course Management</a>
+                        <a class="portal-nav-link" asp-controller="Admin" asp-action="Enrollments">Enrollment Management</a>
+                        <a class="portal-nav-link" asp-controller="Admin" asp-action="Settings">Registration Settings</a>
+                        <a class="portal-nav-link" asp-controller="Admin" asp-action="Announcements">Announcements &amp; Promos</a>
+                        <a class="portal-nav-link" asp-controller="Admin" asp-action="Reports">Reports &amp; Exports</a>
+                        <a class="portal-nav-link" asp-controller="Admin" asp-action="Users">User Management</a>
+                    }
+                    else
+                    {
+                        <a class="portal-nav-link" asp-controller="Enrollments" asp-action="Dashboard">Dashboard</a>
+                        <a class="portal-nav-link" asp-controller="Courses" asp-action="Index">Browse Courses</a>
+                        <a class="portal-nav-link" asp-controller="Enrollments" asp-action="Index">My Courses</a>
+                        <a class="portal-nav-link" asp-controller="Enrollments" asp-action="Schedule">My Schedule</a>
+                        <a class="portal-nav-link" asp-controller="Enrollments" asp-action="History">Enrollment History</a>
+                        <a class="portal-nav-link" asp-controller="Enrollments" asp-action="Summary">Registration Summary</a>
+                        <a class="portal-nav-link" asp-controller="Enrollments" asp-action="Announcements">Announcements</a>
+                    }
+                    <a class="portal-nav-link" asp-controller="Account" asp-action="Profile">My Profile</a>
+                </div>
+            </div>
+
+            <main class="container-fluid p-3 p-lg-4 flex-grow-1">
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show no-print" role="alert">
+                        <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+                @if (TempData["ErrorMessage"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show no-print" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+                @RenderBody()
+            </main>
+
+            <footer class="bg-white border-top px-4 py-3 small text-muted no-print">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span>Course Registration Management System · ASP.NET Core MVC &amp; SQL Server</span>
+                    <span>University Registrar Services</span>
+                </div>
+            </footer>
+        </div>
+    </div>
+}
+else
+{
+    <!-- Public 3-Zone Top Bar -->
+    <nav class="navbar navbar-expand-lg bg-white border-bottom sticky-top no-print" style="min-height: 64px;">
+        <div class="container">
+            <a class="navbar-brand fw-bold d-flex align-items-center gap-2 text-uni" asp-controller="Home" asp-action="Index">
+                <i class="bi bi-mortarboard-fill text-primary"></i>
+                <span>University Registrar</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-3">
+                    <li class="nav-item">
+                        <a class="nav-link fw-medium text-dark" asp-controller="Home" asp-action="Index">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link fw-medium text-secondary" asp-controller="Courses" asp-action="Index">All Courses</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link fw-medium text-secondary" asp-controller="Account" asp-action="Register">Student Registration</a>
+                    </li>
+                    @if (!isSignedIn)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link fw-medium text-secondary" asp-controller="Account" asp-action="Login">Sign In</a>
+                        </li>
+                    }
+                </ul>
+                <div class="d-flex align-items-center gap-2">
+                    @if (isSignedIn)
+                    {
+                        @if (isAdmin)
+                        {
+                            <a class="btn btn-uni btn-sm fw-semibold" asp-controller="Admin" asp-action="Dashboard">Admin Dashboard</a>
+                        }
+                        else
+                        {
+                            <a class="btn btn-uni btn-sm fw-semibold" asp-controller="Enrollments" asp-action="Dashboard">Student Portal</a>
+                        }
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">Sign Out</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a class="btn btn-uni btn-sm fw-semibold" asp-controller="Account" asp-action="Login">Portal Login</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container py-4 flex-grow-1">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show no-print" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show no-print" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @RenderBody()
+    </main>
+
+    <footer class="bg-white border-top py-3 mt-auto no-print">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center small text-muted">
+            <span>University Course Registration Management System · ASP.NET Core MVC &amp; SQL Server</span>
+            <span>Office ID Check &amp; Account Office Payment Verified</span>
+        </div>
+    </footer>
+}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

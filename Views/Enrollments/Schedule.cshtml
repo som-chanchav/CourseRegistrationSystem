@@ -1,0 +1,48 @@
+@model List<Enrollment>
+@{
+    ViewData["Title"] = "Weekly Class Schedule";
+    var student = ViewBag.Student as ApplicationUser;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="fw-bold text-uni mb-0">Official Weekly Timetable</h2>
+        <p class="small text-muted mb-0">@student?.FirstName @student?.LastName (<span class="font-monospace">@student?.StudentId</span>)</p>
+    </div>
+    <button type="button" onclick="window.print()" class="btn btn-outline-primary btn-sm no-print">
+        <i class="bi bi-printer me-1"></i>Print Schedule
+    </button>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Course</th>
+                    <th>Instructor</th>
+                    <th>Room</th>
+                    <th>Weekly Study Sessions</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var e in Model)
+                {
+                    <tr>
+                        <td><strong>@e.Course.CourseCode</strong> — @e.Course.CourseName</td>
+                        <td>@e.Course.InstructorName</td>
+                        <td>@e.Course.Classroom</td>
+                        <td>
+                            @foreach (var m in e.Course.Meetings)
+                            {
+                                <div><strong>@m.DayOfWeekName</strong>: @m.StartTime – @m.EndTime (@m.TimeSlotLabel)</div>
+                            }
+                        </td>
+                        <td>@e.Status</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

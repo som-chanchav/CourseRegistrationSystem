@@ -1,0 +1,63 @@
+@model List<ApplicationUser>
+@{
+    ViewData["Title"] = "Student Management";
+    var filter = ViewBag.ApprovalFilter as string ?? "";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h2 class="fw-bold text-uni mb-0">Student Directory &amp; Office ID Verification</h2>
+        <p class="small text-muted mb-0">Student IDs (<code>STU-YYYY-NNN</code>) are generated automatically. Verify physical National ID at University Office before approval.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="ExportReportCsv" asp-route-ReportType="students" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download me-1"></i>Download CSV</a>
+        <a asp-action="StudentForm" class="btn btn-uni btn-sm">+ Register Student at Office</a>
+    </div>
+</div>
+
+<div class="btn-group btn-group-sm mb-3">
+    <a asp-action="Students" class="btn @(string.IsNullOrEmpty(filter) ? "btn-uni" : "btn-outline-secondary")">All Students</a>
+    <a asp-action="Students" asp-route-approvalStatus="Pending" class="btn @(filter == "Pending" ? "btn-warning" : "btn-outline-warning text-dark")">Pending Office ID Check</a>
+    <a asp-action="Students" asp-route-approvalStatus="Approved" class="btn @(filter == "Approved" ? "btn-success" : "btn-outline-success")">Approved</a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Student ID</th>
+                    <th>Legal Name &amp; Contact</th>
+                    <th>National ID #</th>
+                    <th>Department</th>
+                    <th>Office ID &amp; Approval</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <td class="font-monospace fw-bold text-primary">@s.StudentId</td>
+                        <td>
+                            <div class="fw-semibold">@s.FirstName @s.LastName</div>
+                            <div class="text-muted">@s.Email · @s.Phone</div>
+                        </td>
+                        <td class="font-monospace">@s.NationalIdNumber</td>
+                        <td>@s.Department?.DepartmentName</td>
+                        <td>
+                            <span class="badge @(s.IdVerified ? "bg-success" : "bg-warning text-dark")">
+                                @(s.IdVerified ? "ID Verified" : "Pending ID Check")
+                            </span>
+                            <span class="badge @(s.ApprovalStatus == "Approved" ? "bg-primary" : "bg-secondary")">@s.ApprovalStatus</span>
+                        </td>
+                        <td class="text-end">
+                            <a asp-action="VerifyStudent" asp-route-id="@s.Id" class="btn btn-outline-primary btn-sm">Check ID</a>
+                            <a asp-action="StudentForm" asp-route-id="@s.Id" class="btn btn-outline-secondary btn-sm">Edit</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

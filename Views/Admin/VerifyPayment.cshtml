@@ -1,0 +1,51 @@
+@model EnrollmentPaymentViewModel
+@{
+    ViewData["Title"] = $"Account Office Receipt: {Model.EnrollmentCode}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm p-4">
+            <h4 class="fw-bold text-uni mb-1">University Account Office Payment Confirmation</h4>
+            <p class="small text-muted mb-3">Enter the official Account Office receipt number after verifying in-person tuition payment.</p>
+
+            <div class="bg-light rounded border p-3 small mb-3">
+                <div><strong>Enrollment:</strong> <span class="font-monospace">@Model.EnrollmentCode</span></div>
+                <div><strong>Student:</strong> @Model.StudentName (<span class="font-monospace">@Model.StudentIdCode</span>)</div>
+                <div><strong>Course:</strong> @Model.CourseLabel</div>
+            </div>
+
+            <form asp-action="VerifyPayment" method="post">
+                <input type="hidden" asp-for="EnrollmentId" />
+                <input type="hidden" asp-for="EnrollmentCode" />
+                <input type="hidden" asp-for="StudentName" />
+                <input type="hidden" asp-for="StudentIdCode" />
+                <input type="hidden" asp-for="CourseLabel" />
+
+                <div class="mb-3">
+                    <label asp-for="ReceiptNumber" class="form-label small fw-semibold"></label>
+                    <input asp-for="ReceiptNumber" class="form-control font-monospace text-uppercase" placeholder="ACC-2026-10099" />
+                    <span asp-validation-for="ReceiptNumber" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="PaymentAmount" class="form-label small fw-semibold"></label>
+                    <input asp-for="PaymentAmount" class="form-control" />
+                </div>
+                <div class="mb-3">
+                    <label asp-for="PaymentNotes" class="form-label small fw-semibold"></label>
+                    <textarea asp-for="PaymentNotes" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="form-check mb-3">
+                    <input asp-for="AlsoApprove" class="form-check-input" />
+                    <label asp-for="AlsoApprove" class="form-check-label small fw-semibold"></label>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a asp-action="Enrollments" class="btn btn-outline-secondary btn-sm">Cancel</a>
+                    <button type="submit" class="btn btn-uni btn-sm">Save Receipt &amp; Confirm</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

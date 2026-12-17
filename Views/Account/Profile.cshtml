@@ -1,0 +1,89 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm p-4 text-center">
+            @if (!string.IsNullOrEmpty(Model.ProfileImagePath))
+            {
+                <img src="@Model.ProfileImagePath" alt="Profile Photo" class="rounded-circle mx-auto object-fit-cover border" style="width:110px;height:110px;" />
+            }
+            else
+            {
+                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto fs-3 fw-bold" style="width:110px;height:110px;">
+                    @Model.FirstName.FirstOrDefault()@Model.LastName.FirstOrDefault()
+                </div>
+            }
+            <h5 class="fw-bold text-uni mt-3 mb-0">@Model.FirstName @Model.LastName</h5>
+            <p class="small text-muted">@Model.Email</p>
+
+            <dl class="row small text-start border-top pt-3 mt-2 mb-0">
+                <dt class="col-6 text-muted">Student ID</dt>
+                <dd class="col-6 font-monospace fw-bold">@(Model.StudentId ?? "Staff")</dd>
+                <dt class="col-6 text-muted">National ID #</dt>
+                <dd class="col-6 font-monospace">@(string.IsNullOrEmpty(Model.NationalIdNumber) ? "—" : Model.NationalIdNumber)</dd>
+                <dt class="col-6 text-muted">Office ID Check</dt>
+                <dd class="col-6">
+                    <span class="badge @(Model.IdVerified ? "bg-success" : "bg-warning text-dark")">
+                        @(Model.IdVerified ? "ID Verified" : "Pending Office Check")
+                    </span>
+                </dd>
+                <dt class="col-6 text-muted">Account Status</dt>
+                <dd class="col-6 fw-semibold">@Model.ApprovalStatus</dd>
+                <dt class="col-6 text-muted">Department</dt>
+                <dd class="col-6">@Model.DepartmentName</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm p-4">
+            <h5 class="fw-bold text-uni mb-3">Update Profile &amp; Photo</h5>
+            <form asp-action="Profile" method="post" enctype="multipart/form-data">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="FirstName" class="form-label small fw-semibold"></label>
+                        <input asp-for="FirstName" class="form-control" />
+                        <span asp-validation-for="FirstName" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="LastName" class="form-label small fw-semibold"></label>
+                        <input asp-for="LastName" class="form-control" />
+                        <span asp-validation-for="LastName" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Phone" class="form-label small fw-semibold"></label>
+                        <input asp-for="Phone" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Gender" class="form-label small fw-semibold"></label>
+                        <select asp-for="Gender" class="form-select">
+                            <option value="Female">Female</option>
+                            <option value="Male">Male</option>
+                            <option value="Non-binary">Non-binary</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="DateOfBirth" class="form-label small fw-semibold"></label>
+                        <input asp-for="DateOfBirth" type="date" class="form-control" />
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Address" class="form-label small fw-semibold"></label>
+                        <input asp-for="Address" class="form-control" />
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="ProfileImageFile" class="form-label small fw-semibold"></label>
+                        <input asp-for="ProfileImageFile" type="file" accept="image/png,image/jpeg,image/webp" class="form-control" />
+                        <span asp-validation-for="ProfileImageFile" class="text-danger small"></span>
+                    </div>
+                </div>
+                <div class="mt-4 text-end">
+                    <button type="submit" class="btn btn-uni">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

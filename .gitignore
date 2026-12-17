@@ -1,0 +1,21 @@
+## .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+publish/
+out/
+
+## User-specific config & uploads
+appsettings.Development.json
+wwwroot/uploads/*
+!wwwroot/uploads/.gitkeep
+
+## OS / Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

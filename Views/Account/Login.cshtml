@@ -1,0 +1,45 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign In";
+}
+
+<div class="row justify-content-center py-4">
+    <div class="col-md-5">
+        <div class="card border-0 shadow-sm p-4">
+            <h3 class="fw-bold text-uni mb-1">Portal Sign In</h3>
+            <p class="text-muted small mb-4">Sign in with your university email and password.</p>
+
+            <form asp-action="Login" method="post">
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label small fw-semibold"></label>
+                    <input asp-for="Email" class="form-control" placeholder="student@university.edu" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label small fw-semibold"></label>
+                    <input asp-for="Password" class="form-control" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+                <div class="form-check mb-3">
+                    <input asp-for="RememberMe" class="form-check-input" />
+                    <label asp-for="RememberMe" class="form-check-label small">Remember me</label>
+                </div>
+
+                <button type="submit" class="btn btn-uni w-100 fw-semibold">Sign In</button>
+            </form>
+
+            <div class="border-top mt-4 pt-3 small text-muted">
+                <div class="fw-semibold text-dark mb-1">Demo Credentials (Seeded):</div>
+                <div>Admin: <code>admin@university.edu</code> / <code>Admin@123</code></div>
+                <div>Student: <code>student@university.edu</code> / <code>Student@123</code></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

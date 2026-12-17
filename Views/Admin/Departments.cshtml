@@ -1,0 +1,49 @@
+@model List<DepartmentOverviewRow>
+@{
+    ViewData["Title"] = "Department Management";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="fw-bold text-uni mb-0">Department &amp; Seat Overview</h2>
+        <p class="small text-muted mb-0">View classes, enrolled students, assigned faculty, and available seats per department.</p>
+    </div>
+    <a asp-action="DepartmentForm" class="btn btn-uni btn-sm">+ Add Department</a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Code</th>
+                    <th>Department</th>
+                    <th class="text-end">Classes</th>
+                    <th class="text-end">Teachers</th>
+                    <th class="text-end">Enrolled Students</th>
+                    <th class="text-end">Available Seats</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model)
+                {
+                    <tr>
+                        <td class="font-monospace fw-bold text-primary">@row.Department.DepartmentCode</td>
+                        <td>
+                            <div class="fw-semibold">@row.Department.DepartmentName</div>
+                            <div class="text-muted">@row.Department.Description</div>
+                        </td>
+                        <td class="text-end fw-semibold">@row.CourseCount</td>
+                        <td class="text-end">@row.AssignedTeachers</td>
+                        <td class="text-end">@row.EnrolledStudents</td>
+                        <td class="text-end fw-bold text-success">@row.AvailableSeats</td>
+                        <td class="text-end">
+                            <a asp-action="DepartmentForm" asp-route-id="@row.Department.Id" class="btn btn-outline-secondary btn-sm">Edit</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

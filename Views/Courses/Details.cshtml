@@ -1,0 +1,106 @@
+@model CourseDetailsViewModel
+@{
+    ViewData["Title"] = Model.Course.CourseName;
+}
+
+<div class="mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Catalog</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm overflow-hidden mb-4">
+            <img src="@(string.IsNullOrEmpty(Model.Course.ImageUrl) ? "/images/course_it_systems_1797242876645.jpg" : Model.Course.ImageUrl)" class="w-100 object-fit-cover" style="max-height: 300px;" alt="@Model.Course.CourseName" />
+            <div class="card-body p-4">
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <span class="badge bg-primary font-monospace">@Model.Course.CourseCode</span>
+                    <span class="badge bg-light text-dark border">@Model.Course.DepartmentName</span>
+                    <span class="badge bg-info-subtle text-dark">@Model.Course.CreditHours Credits</span>
+                </div>
+                <h2 class="fw-bold text-uni">@Model.Course.CourseName</h2>
+                <p class="text-primary fw-semibold small">@Model.Course.ProgramTitle</p>
+                <p class="text-secondary">@Model.Course.Description</p>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white fw-bold text-uni">Included Program Subjects &amp; Syllabus</div>
+            <div class="list-group list-group-flush">
+                @if (!Model.Course.Subjects.Any())
+                {
+                    <div class="list-group-item text-muted small">Curriculum outline will be provided by the instructor.</div>
+                }
+                @foreach (var subj in Model.Course.Subjects)
+                {
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <strong>@subj.ModuleOrder. @subj.SubjectTitle <span class="text-muted font-monospace small">(@subj.SubjectCode)</span></strong>
+                            <span class="badge bg-light text-dark border">@subj.HoursCount hrs</span>
+                        </div>
+                        <div class="small text-muted mt-1">@subj.TopicsCovered</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-body p-4">
+                <h5 class="fw-bold text-uni mb-3">Registration Summary</h5>
+                <dl class="row small mb-3">
+                    <dt class="col-5 text-muted">Instructor</dt>
+                    <dd class="col-7 fw-semibold">@Model.Course.InstructorName</dd>
+                    <dt class="col-5 text-muted">Classroom</dt>
+                    <dd class="col-7">@Model.Course.Classroom</dd>
+                    <dt class="col-5 text-muted">Seats</dt>
+                    <dd class="col-7">@Model.Course.EnrolledCount / @Model.Course.MaximumCapacity (@Model.Course.AvailableSeats available)</dd>
+                    <dt class="col-5 text-muted">Tuition</dt>
+                    <dd class="col-7 fw-bold text-primary">
+                        @(Model.Course.IsFree ? "FREE ($0)" : $"${Model.Course.DiscountedFee}")
+                    </dd>
+                </dl>
+
+                <h6 class="fw-bold small text-uppercase text-muted">Weekly Class Times</h6>
+                <ul class="list-unstyled small mb-4">
+                    @foreach (var m in Model.Course.Meetings)
+                    {
+                        <li class="mb-1"><i class="bi bi-calendar3 me-1 text-primary"></i><strong>@m.DayOfWeekName</strong>: @m.StartTime – @m.EndTime (@m.ScheduleGroup · @m.TimeSlotLabel)</li>
+                    }
+                </ul>
+
+                @if (User.Identity?.IsAuthenticated != true)
+                {
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-uni w-100 mb-2">Sign In to Enroll</a>
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-outline-primary w-100">Register Online First</a>
+                }
+                else if (User.IsInRole("Admin"))
+                {
+                    <a asp-controller="Admin" asp-action="CourseForm" asp-route-id="@Model.Course.Id" class="btn btn-outline-primary w-100">Edit Course in Admin</a>
+                }
+                else if (Model.AlreadyEnrolled)
+                {
+                    <div class="alert alert-info small mb-2">Current Enrollment Status: <strong>@Model.ExistingEnrollmentStatus</strong></div>
+                    <a asp-controller="Enrollments" asp-action="Index" class="btn btn-outline-primary w-100">Manage My Enrollments</a>
+                }
+                else
+                {
+                    <div class="alert alert-warning small">
+                        @if (!Model.Course.IsFree)
+                        {
+                            <span>After submitting, pay <strong>$@Model.Course.DiscountedFee</strong> at the <strong>University Account Office</strong> before the deadline so Admin can approve your seat.</span>
+                        }
+                        else
+                        {
+                            <span>Free workshop: fee is waived, pending Admin &amp; University Office verification.</span>
+                        }
+                    </div>
+                    <form asp-controller="Enrollments" asp-action="Register" method="post">
+                        <input type="hidden" name="courseId" value="@Model.Course.Id" />
+                        <button type="submit" class="btn btn-uni w-100 fw-semibold">Submit Course Registration</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,89 @@
+@model StudentHistoryViewModel
+@{
+    ViewData["Title"] = "Enrollment History";
+}
+
+<div class="card border shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Semester</label>
+                <select name="semester" class="form-select form-select-sm">
+                    <option value="">All Semesters</option>
+                    <option value="Fall" selected="@(Model.Semester == "Fall")">Fall</option>
+                    <option value="Spring" selected="@(Model.Semester == "Spring")">Spring</option>
+                    <option value="Summer" selected="@(Model.Semester == "Summer")">Summer</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Academic Year</label>
+                <select name="academicYear" class="form-select form-select-sm">
+                    <option value="">All Academic Years</option>
+                    <option value="2026-2027" selected="@(Model.AcademicYear == "2026-2027")">2026-2027</option>
+                    <option value="2025-2026" selected="@(Model.AcademicYear == "2025-2026")">2025-2026</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Status</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="Approved" selected="@(Model.Status == "Approved")">Approved</option>
+                    <option value="Pending" selected="@(Model.Status == "Pending")">Pending</option>
+                    <option value="Cancelled" selected="@(Model.Status == "Cancelled")">Cancelled</option>
+                    <option value="Rejected" selected="@(Model.Status == "Rejected")">Rejected</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-uni btn-sm flex-grow-1">Filter History</button>
+                <a asp-action="History" class="btn btn-outline-secondary btn-sm">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Enrollment ID</th>
+                    <th>Course</th>
+                    <th>Semester</th>
+                    <th>Academic Year</th>
+                    <th>Registration Date</th>
+                    <th>Cancellation Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Enrollments.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-5">
+                            No enrollment history records match the active filters.
+                            <div class="mt-2"><a asp-controller="Courses" asp-action="Index" class="btn btn-uni btn-sm">Browse Courses</a></div>
+                        </td>
+                    </tr>
+                }
+                @foreach (var e in Model.Enrollments)
+                {
+                    <tr>
+                        <td class="font-monospace">@e.EnrollmentCode</td>
+                        <td>
+                            <a asp-controller="Courses" asp-action="Details" asp-route-id="@e.CourseId" class="fw-semibold text-uni text-decoration-none">
+                                <span class="font-monospace">@e.Course.CourseCode</span> — @e.Course.CourseName
+                            </a>
+                        </td>
+                        <td>@e.Course.Semester</td>
+                        <td>@e.Course.AcademicYear</td>
+                        <td>@e.EnrollmentDate.ToString("yyyy-MM-dd")</td>
+                        <td class="text-muted">@(e.CancellationDate.HasValue ? e.CancellationDate.Value.ToString("yyyy-MM-dd") : "—")</td>
+                        <td>
+                            <span class="badge @(e.Status == "Approved" ? "bg-success" : e.Status == "Pending" ? "bg-warning text-dark" : e.Status == "Rejected" ? "bg-danger" : "bg-secondary")">@e.Status</span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

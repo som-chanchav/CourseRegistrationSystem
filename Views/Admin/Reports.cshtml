@@ -1,0 +1,163 @@
+@model ReportsPageViewModel
+@{
+    ViewData["Title"] = "Reports & Exports";
+    var f = Model.Filter;
+}
+
+<div class="card border shadow-sm mb-4 no-print">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h2 class="h5 fw-bold text-uni mb-1">Academic Reports &amp; CSV Exports</h2>
+            <p class="small text-muted mb-0">Generate filtered university reports, inspect totals, print formatted sheets, or download CSV files for Excel.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" onclick="window.print()" class="btn btn-outline-secondary btn-sm fw-semibold">
+                <i class="bi bi-printer me-1"></i> Print Report
+            </button>
+            <a asp-action="ExportReportCsv"
+               asp-route-ReportType="@f.ReportType"
+               asp-route-DepartmentId="@f.DepartmentId"
+               asp-route-CourseId="@f.CourseId"
+               asp-route-Semester="@f.Semester"
+               asp-route-AcademicYear="@f.AcademicYear"
+               asp-route-Status="@f.Status"
+               asp-route-Search="@f.Search"
+               asp-route-DateFrom="@f.DateFrom?.ToString("yyyy-MM-dd")"
+               asp-route-DateTo="@f.DateTo?.ToString("yyyy-MM-dd")"
+               class="btn btn-uni btn-sm fw-semibold">
+                <i class="bi bi-download me-1"></i> Export CSV
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card border shadow-sm mb-4 no-print">
+    <div class="card-body">
+        <form method="get" asp-action="Reports" class="row g-3 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label small fw-medium text-muted mb-1">Report Type</label>
+                <select name="ReportType" class="form-select form-select-sm fw-semibold">
+                    <option value="enrollments" selected="@(f.ReportType == "enrollments")">Course Enrollment Activity Report</option>
+                    <option value="students" selected="@(f.ReportType == "students")">Student Directory Report</option>
+                    <option value="courses" selected="@(f.ReportType == "courses")">Course Catalog &amp; Enrollment Report</option>
+                    <option value="departments" selected="@(f.ReportType == "departments")">Department Academic Summary Report</option>
+                    <option value="student-history" selected="@(f.ReportType == "student-history")">Student Enrollment History Report</option>
+                    <option value="course-capacity" selected="@(f.ReportType == "course-capacity")">Course Capacity Utilization Report</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-medium text-muted mb-1">Department</label>
+                <select name="DepartmentId" class="form-select form-select-sm">
+                    <option value="">All Departments</option>
+                    @foreach (var d in Model.Departments)
+                    {
+                        <option value="@d.Id" selected="@(f.DepartmentId == d.Id)">@d.DepartmentName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-medium text-muted mb-1">Course</label>
+                <select name="CourseId" class="form-select form-select-sm">
+                    <option value="">All Courses</option>
+                    @foreach (var c in Model.Courses)
+                    {
+                        <option value="@c.Id" selected="@(f.CourseId == c.Id)">@c.CourseCode — @c.CourseName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-6 col-md-2">
+                <label class="form-label small fw-medium text-muted mb-1">Semester</label>
+                <select name="Semester" class="form-select form-select-sm">
+                    <option value="">All Semesters</option>
+                    <option value="Fall" selected="@(f.Semester == "Fall")">Fall</option>
+                    <option value="Spring" selected="@(f.Semester == "Spring")">Spring</option>
+                    <option value="Summer" selected="@(f.Semester == "Summer")">Summer</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-md-2">
+                <label class="form-label small fw-medium text-muted mb-1">Academic Year</label>
+                <select name="AcademicYear" class="form-select form-select-sm">
+                    <option value="">All Years</option>
+                    <option value="2026-2027" selected="@(f.AcademicYear == "2026-2027")">2026-2027</option>
+                    <option value="2025-2026" selected="@(f.AcademicYear == "2025-2026")">2025-2026</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-md-2">
+                <label class="form-label small fw-medium text-muted mb-1">Status</label>
+                <select name="Status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="Approved" selected="@(f.Status == "Approved")">Approved</option>
+                    <option value="Pending" selected="@(f.Status == "Pending")">Pending</option>
+                    <option value="Rejected" selected="@(f.Status == "Rejected")">Rejected</option>
+                    <option value="Cancelled" selected="@(f.Status == "Cancelled")">Cancelled</option>
+                    <option value="Active" selected="@(f.Status == "Active")">Active (Students)</option>
+                    <option value="Inactive" selected="@(f.Status == "Inactive")">Inactive (Students)</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-md-2">
+                <label class="form-label small fw-medium text-muted mb-1">From Date</label>
+                <input type="date" name="DateFrom" value="@f.DateFrom?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+            </div>
+            <div class="col-sm-6 col-md-2">
+                <label class="form-label small fw-medium text-muted mb-1">To Date</label>
+                <input type="date" name="DateTo" value="@f.DateTo?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+            </div>
+            <div class="col-sm-6 col-md-2">
+                <label class="form-label small fw-medium text-muted mb-1">Search Keyword</label>
+                <input type="text" name="Search" value="@f.Search" placeholder="Filter rows..." class="form-control form-control-sm" />
+            </div>
+            <div class="col-12 d-flex justify-content-end gap-2">
+                <a asp-action="Reports" class="btn btn-outline-secondary btn-sm">Reset Filters</a>
+                <button type="submit" class="btn btn-uni btn-sm px-4">Generate Report</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Output Sheet -->
+<div class="card border shadow-sm print-container overflow-hidden">
+    <div class="card-header bg-light px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-file-earmark-bar-graph fs-5 text-uni"></i>
+            <div>
+                <h3 class="h6 fw-bold text-uni mb-0">@Model.Report.Title</h3>
+                <div class="small text-muted">University Course Registration System · Generated @Model.Report.GeneratedAt.ToString("yyyy-MM-dd HH:mm") UTC</div>
+            </div>
+        </div>
+        <div class="small fw-semibold">
+            Total Records: <span class="font-monospace text-uni">@Model.Report.Rows.Count</span>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        @if (!Model.Report.Rows.Any())
+        {
+            <div class="text-center text-muted py-5 small">No matching rows found for the selected report parameters.</div>
+        }
+        else
+        {
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        @foreach (var col in Model.Report.Columns)
+                        {
+                            <th class="text-nowrap">@col</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Report.Rows)
+                    {
+                        <tr>
+                            @foreach (var cell in row)
+                            {
+                                <td>@cell</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

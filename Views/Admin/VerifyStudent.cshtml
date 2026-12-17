@@ -1,0 +1,55 @@
+@model StudentVerifyViewModel
+@{
+    ViewData["Title"] = $"Verify Physical ID: {Model.StudentId}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm p-4">
+            <h4 class="fw-bold text-uni mb-1">University Office Physical ID Verification</h4>
+            <p class="small text-muted mb-3">Match the applicant's physical ID document before approving their account.</p>
+
+            <div class="bg-light rounded border p-3 small mb-4">
+                <div class="row g-2">
+                    <div class="col-6"><strong>Legal Name:</strong> @Model.FullName</div>
+                    <div class="col-6"><strong>Student ID:</strong> <span class="font-monospace text-primary fw-bold">@Model.StudentId</span></div>
+                    <div class="col-6"><strong>National ID #:</strong> <span class="font-monospace fw-bold">@Model.NationalIdNumber</span></div>
+                    <div class="col-6"><strong>DOB / Gender:</strong> @Model.DateOfBirth · @Model.Gender</div>
+                    <div class="col-12"><strong>Address:</strong> @Model.Address</div>
+                </div>
+            </div>
+
+            <form asp-action="VerifyStudent" method="post">
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="FullName" />
+                <input type="hidden" asp-for="StudentId" />
+                <input type="hidden" asp-for="NationalIdNumber" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+
+                <div class="form-check mb-3">
+                    <input asp-for="IdVerified" class="form-check-input" />
+                    <label asp-for="IdVerified" class="form-check-label small fw-semibold"></label>
+                    <span asp-validation-for="IdVerified" class="text-danger small d-block"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="ApprovalStatus" class="form-label small fw-semibold">Decision</label>
+                    <select asp-for="ApprovalStatus" class="form-select">
+                        <option value="Approved">Approved (Office ID Verified)</option>
+                        <option value="Rejected">Rejected</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="VerificationNotes" class="form-label small fw-semibold">Office Verification Notes</label>
+                    <textarea asp-for="VerificationNotes" class="form-control" rows="2"></textarea>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a asp-action="Students" class="btn btn-outline-secondary btn-sm">Cancel</a>
+                    <button type="submit" class="btn btn-uni btn-sm">Confirm &amp; Save Decision</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

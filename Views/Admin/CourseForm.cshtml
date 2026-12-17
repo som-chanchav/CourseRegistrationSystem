@@ -1,0 +1,140 @@
+@model CourseFormViewModel
+@{
+    ViewData["Title"] = Model.Id == null ? "Create Course" : $"Edit Course: {Model.CourseCode}";
+    var departments = ViewBag.Departments as List<Department> ?? new List<Department>();
+    var teachers = ViewBag.Teachers as List<Teacher> ?? new List<Teacher>();
+    var classrooms = ViewBag.Classrooms as List<Classroom> ?? new List<Classroom>();
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card border-0 shadow-sm p-4">
+            <h4 class="fw-bold text-uni mb-3">@ViewData["Title"]</h4>
+            <form asp-action="CourseForm" method="post" enctype="multipart/form-data">
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="CourseCode" class="form-label small fw-semibold"></label>
+                        <input asp-for="CourseCode" class="form-control font-monospace text-uppercase" />
+                        <span asp-validation-for="CourseCode" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-8">
+                        <label asp-for="CourseName" class="form-label small fw-semibold"></label>
+                        <input asp-for="CourseName" class="form-control" />
+                        <span asp-validation-for="CourseName" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="ProgramTitle" class="form-label small fw-semibold"></label>
+                        <input asp-for="ProgramTitle" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="DepartmentId" class="form-label small fw-semibold"></label>
+                        <select asp-for="DepartmentId" class="form-select">
+                            @foreach (var d in departments)
+                            {
+                                <option value="@d.Id">@d.DepartmentName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Description" class="form-label small fw-semibold"></label>
+                        <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="TeacherId" class="form-label small fw-semibold"></label>
+                        <select asp-for="TeacherId" class="form-select">
+                            <option value="">-- Select Teacher --</option>
+                            @foreach (var t in teachers)
+                            {
+                                <option value="@t.Id">@t.TeacherCode — @t.FullName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="ClassroomId" class="form-label small fw-semibold"></label>
+                        <select asp-for="ClassroomId" class="form-select">
+                            <option value="">-- Select Classroom --</option>
+                            @foreach (var r in classrooms)
+                            {
+                                <option value="@r.Id">@r.RoomCode — @r.RoomName (Cap @r.Capacity)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="InstructorName" class="form-label small fw-semibold"></label>
+                        <input asp-for="InstructorName" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Classroom" class="form-label small fw-semibold"></label>
+                        <input asp-for="Classroom" class="form-control" />
+                    </div>
+
+                    <!-- Course Cover Picture Upload & Preset -->
+                    <div class="col-12">
+                        <div class="p-3 bg-light rounded border">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div>
+                                    <label asp-for="CoverImageFile" class="form-label small fw-bold mb-0"></label>
+                                    <div class="small text-muted">Choose a picture from your computer (PNG/JPEG/WebP) or use a preset path below.</div>
+                                </div>
+                                <img src="@Model.ImageUrl" alt="Cover Preview" class="rounded border object-fit-cover" style="width:96px;height:60px;" />
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <input asp-for="CoverImageFile" type="file" accept="image/png,image/jpeg,image/webp" class="form-control form-control-sm" />
+                                    <span asp-validation-for="CoverImageFile" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <input asp-for="ImageUrl" class="form-control form-control-sm" placeholder="/images/course_it_systems_1797242876645.jpg" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label asp-for="CreditHours" class="form-label small fw-semibold"></label>
+                        <input asp-for="CreditHours" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="MaximumCapacity" class="form-label small fw-semibold"></label>
+                        <input asp-for="MaximumCapacity" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="TuitionFee" class="form-label small fw-semibold"></label>
+                        <input asp-for="TuitionFee" class="form-control" />
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <div class="form-check mb-2">
+                            <input asp-for="IsFree" class="form-check-input" />
+                            <label asp-for="IsFree" class="form-check-label small fw-semibold"></label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="MeetingDay" class="form-label small fw-semibold"></label>
+                        <select asp-for="MeetingDay" class="form-select">
+                            <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+                            <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="MeetingStart" class="form-label small fw-semibold"></label>
+                        <input asp-for="MeetingStart" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="MeetingEnd" class="form-label small fw-semibold"></label>
+                        <input asp-for="MeetingEnd" class="form-control" />
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex justify-content-end gap-2">
+                    <a asp-action="Courses" class="btn btn-outline-secondary btn-sm">Cancel</a>
+                    <button type="submit" class="btn btn-uni btn-sm">Save Course</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

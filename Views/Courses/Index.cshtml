@@ -1,0 +1,112 @@
+@model CatalogViewModel
+@{
+    ViewData["Title"] = "Course Catalog & Schedules";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h2 class="fw-bold text-uni mb-0">University Course &amp; Program Catalog</h2>
+        <p class="text-muted small mb-0">Filter by department, free/paid pricing, or preferred study time (Mon–Fri Morning/Afternoon/Evening or Weekend).</p>
+    </div>
+    @if (Model.ActivePromotion != null)
+    {
+        <span class="badge bg-warning text-dark fs-6">@Model.ActivePromotion.DiscountPercent% Seasonal Tuition Discount Active</span>
+    }
+</div>
+
+<form method="get" asp-action="Index" class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col-md-3">
+                <input type="text" name="search" value="@Model.Search" class="form-control form-control-sm" placeholder="Search course, subject, instructor..." />
+            </div>
+            <div class="col-md-2">
+                <select name="departmentId" class="form-select form-select-sm">
+                    <option value="">All Departments</option>
+                    @foreach (var d in Model.Departments)
+                    {
+                        <option value="@d.Id" selected="@(Model.DepartmentId == d.Id)">@d.DepartmentName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="pricing" class="form-select form-select-sm">
+                    <option value="">All Pricing</option>
+                    <option value="free" selected="@(Model.Pricing == "free")">Free Courses ($0)</option>
+                    <option value="paid" selected="@(Model.Pricing == "paid")">Paid Tuition</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="scheduleGroup" class="form-select form-select-sm">
+                    <option value="">All Days</option>
+                    <option value="weekday" selected="@(Model.ScheduleGroup == "weekday")">Mon – Fri (Weekdays)</option>
+                    <option value="weekend" selected="@(Model.ScheduleGroup == "weekend")">Sat – Sun (Weekend)</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="timeSlot" class="form-select form-select-sm">
+                    <option value="">Any Time Slot</option>
+                    <option value="morning" selected="@(Model.TimeSlot == "morning")">Morning (&lt;12:00)</option>
+                    <option value="afternoon" selected="@(Model.TimeSlot == "afternoon")">Afternoon (12:00–17:00)</option>
+                    <option value="evening" selected="@(Model.TimeSlot == "evening")">Evening (17:00+)</option>
+                </select>
+            </div>
+            <div class="col-md-1 d-grid">
+                <button type="submit" class="btn btn-uni btn-sm">Filter</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (!Model.Courses.Any())
+{
+    <div class="alert alert-info">No courses matched your study schedule or filters. <a asp-action="Index">Clear filters</a>.</div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var c in Model.Courses)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <img src="@(string.IsNullOrEmpty(c.ImageUrl) ? "/images/course_it_systems_1797242876645.jpg" : c.ImageUrl)" class="card-img-top course-cover" alt="@c.CourseName" />
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-light text-dark border font-monospace">@c.CourseCode</span>
+                            @if (c.IsFree)
+                            {
+                                <span class="badge bg-success">FREE ($0)</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-primary">$@c.DiscountedFee</span>
+                            }
+                        </div>
+                        <h6 class="fw-bold text-uni mb-1">@c.CourseName</h6>
+                        <p class="small text-primary mb-2">@c.ProgramTitle</p>
+                        <div class="small text-muted mb-2">
+                            <div><i class="bi bi-person-badge me-1"></i>@c.InstructorName</div>
+                            <div><i class="bi bi-geo-alt me-1"></i>@c.Classroom</div>
+                        </div>
+                        <div class="mb-2">
+                            @foreach (var m in c.Meetings)
+                            {
+                                <span class="badge bg-secondary-subtle text-dark me-1 mb-1">@m.DayOfWeekName @m.StartTime–@m.EndTime (@m.TimeSlotLabel)</span>
+                            }
+                        </div>
+                        @if (c.Subjects.Any())
+                        {
+                            <div class="small text-muted mb-3">
+                                <strong>Program Subjects:</strong> @string.Join(", ", c.Subjects.Select(s => s.SubjectTitle))
+                            </div>
+                        }
+                        <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top">
+                            <span class="small text-muted">@c.AvailableSeats / @c.MaximumCapacity seats left</span>
+                            <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-outline-primary btn-sm">Details &amp; Enroll</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

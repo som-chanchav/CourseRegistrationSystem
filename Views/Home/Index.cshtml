@@ -1,0 +1,342 @@
+@model HomeViewModel
+@{
+    ViewData["Title"] = "University Course Portal";
+    var allCourses = Model.AllCourses.Any() ? Model.AllCourses : Model.PreviewCourses;
+    var explorerCourses = allCourses
+        .Where(c => c.CourseCode.StartsWith("IT"))
+        .Concat(allCourses.Where(c => c.IsFree))
+        .Concat(allCourses.Where(c => !c.CourseCode.StartsWith("IT") && !c.IsFree))
+        .Take(6)
+        .ToList();
+    var promo = Model.ActivePromotion;
+    var promoActive = promo != null && promo.IsActive && promo.StartDate <= DateTime.UtcNow && promo.EndDate >= DateTime.UtcNow;
+}
+
+<!-- Hero Section -->
+<section class="mb-4">
+    <div class="row g-4 align-items-stretch">
+        <div class="col-lg-6 d-flex flex-column justify-content-center">
+            <span class="text-uppercase fw-semibold text-primary small">
+                @(Model.ActiveSetting != null ? $"{Model.ActiveSetting.Semester} {Model.ActiveSetting.AcademicYear} Enrollment Window" : "Fall 2026–2027 Admissions Open")
+            </span>
+            <h1 class="display-6 fw-bold text-uni mt-2">
+                Explore university programs, IT tracks, and free career skill courses.
+            </h1>
+            <p class="text-muted mt-2 mb-4">
+                Preview every course and inspect included subjects before creating an account—from Information Technology &amp; Engineering degrees to free Word, Excel, PowerPoint, and English training.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a asp-controller="Courses" asp-action="Index" class="btn btn-primary fw-semibold px-4">
+                    Browse All Courses &amp; Subjects <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+                <a asp-controller="Account" asp-action="Register" class="btn btn-outline-secondary fw-semibold px-4">
+                    Create Student Account
+                </a>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm overflow-hidden position-relative h-100" style="min-height: 320px;">
+                <img src="/images/hero_university_campus_1797177426750.jpg" alt="University Campus" class="w-100 h-100 object-fit-cover" />
+                <div class="position-absolute bottom-0 start-0 end-0 p-3 text-white" style="background: linear-gradient(to top, rgba(15,23,42,0.75), transparent);">
+                    <small class="fw-medium">IT &amp; Degree Programs · Free Office &amp; English Courses · Real-Time Seat Availability</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Metrics Strip -->
+    <div class="card border shadow-sm mt-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-6 col-md-3">
+                    <div class="small text-muted">Total Active Courses</div>
+                    <div class="fs-3 fw-bold text-uni">@Model.TotalCourses</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="small text-muted">Free Skill Courses ($0)</div>
+                    <div class="fs-3 fw-bold text-success">@Model.FreeCourses.Count</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="small text-muted">Academic Departments</div>
+                    <div class="fs-3 fw-bold text-uni">@Model.TotalDepartments</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="small text-muted">Enrolled Students</div>
+                    <div class="fs-3 fw-bold text-uni">@Model.TotalStudents</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (promoActive && promo != null)
+    {
+        <div class="card border-0 shadow-sm mt-4 text-white" style="background: linear-gradient(90deg, #0F294A, #143763, #1D4ED8);">
+            <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div style="max-width: 640px;">
+                    <div class="small text-info fw-semibold text-uppercase">
+                        <i class="bi bi-tag-fill me-1"></i> @promo.Title · Valid @promo.StartDate.ToString("MMM dd, yyyy") – @promo.EndDate.ToString("MMM dd, yyyy")
+                    </div>
+                    <h2 class="h4 fw-bold mt-1 mb-1">@(string.IsNullOrWhiteSpace(promo.Headline) ? $"Save {promo.DiscountPercent}% on Paid Courses" : promo.Headline)</h2>
+                    <p class="small text-light opacity-75 mb-0">@promo.Description</p>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded border border-white border-opacity-25 bg-white bg-opacity-10 px-3 py-2">
+                        <div style="font-size: 11px;" class="text-light">Code · @promo.DiscountPercent% OFF</div>
+                        <div class="font-monospace fw-bold">@promo.PromoCode</div>
+                    </div>
+                    <a asp-controller="Courses" asp-action="Index" class="btn btn-light btn-sm fw-bold text-uni px-3 py-2">
+                        Claim Discount &amp; Browse <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
+</section>
+
+<!-- Interactive Program & Included Subjects Explorer -->
+@if (explorerCourses.Any())
+{
+    <section class="bg-white border rounded-3 p-4 mb-4 shadow-sm">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+            <div>
+                <div class="small text-uppercase fw-semibold text-primary">Transparent Program Curriculum</div>
+                <h2 class="h4 fw-bold text-uni mb-1">Inspect What Is Inside Every Course &amp; Program</h2>
+                <p class="small text-muted mb-0">Select any course below—including IT or Free Computer Skills &amp; English tracks—to view included subjects and study hours.</p>
+            </div>
+            <a asp-controller="Courses" asp-action="Index" class="small fw-semibold text-decoration-none">Explore All @allCourses.Count Courses &rarr;</a>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-5 d-flex flex-column gap-2">
+                @for (int i = 0; i < explorerCourses.Count; i++)
+                {
+                    var c = explorerCourses[i];
+                    <button type="button"
+                            class="explorer-tab btn text-start border rounded-3 p-3 @(i == 0 ? "border-primary bg-primary-subtle" : "bg-light")"
+                            data-target="explorer-panel-@c.Id">
+                        <div class="d-flex justify-content-between small">
+                            <span class="font-monospace fw-bold text-primary">@c.CourseCode</span>
+                            <span class="fw-semibold @(c.IsFree ? "text-success" : "text-dark")">
+                                @(c.IsFree ? "FREE · $0" : $"${c.DiscountedFee}")
+                            </span>
+                        </div>
+                        <div class="fw-bold text-dark mt-1">@c.CourseName</div>
+                        <div class="small text-muted">@(string.IsNullOrEmpty(c.ProgramTitle) ? c.DepartmentName : c.ProgramTitle) · @c.Subjects.Count included subjects</div>
+                    </button>
+                }
+            </div>
+
+            <div class="col-lg-7">
+                @for (int i = 0; i < explorerCourses.Count; i++)
+                {
+                    var c = explorerCourses[i];
+                    <div id="explorer-panel-@c.Id" class="explorer-panel border rounded-3 overflow-hidden bg-light @(i == 0 ? "" : "d-none")">
+                        <img src="@(string.IsNullOrEmpty(c.ImageUrl) ? "/images/course_it_systems_1797242876645.jpg" : c.ImageUrl)"
+                             alt="@c.CourseName" class="w-100 border-bottom object-fit-cover" style="height: 190px;" />
+                        <div class="p-4">
+                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 border-bottom pb-3">
+                                <div>
+                                    <div class="small text-muted">
+                                        <span class="font-monospace fw-bold text-primary">@c.CourseCode</span> · @c.DepartmentName ·
+                                        <strong>@(c.IsFree ? "Free ($0 Tuition)" : $"${c.DiscountedFee}")</strong>
+                                    </div>
+                                    <h3 class="h5 fw-bold text-uni mt-1 mb-1">@(string.IsNullOrEmpty(c.ProgramTitle) ? c.CourseName : c.ProgramTitle)</h3>
+                                    <p class="small text-muted mb-0">@c.Description</p>
+                                </div>
+                                <a asp-controller="Courses" asp-action="Details" asp-route-id="@c.Id" class="btn btn-uni btn-sm fw-semibold">
+                                    Open Full Syllabus &rarr;
+                                </a>
+                            </div>
+                            <div class="mt-3">
+                                <div class="small fw-bold text-uppercase text-secondary mb-2">
+                                    <i class="bi bi-layers me-1 text-primary"></i> Included Program Subjects (@c.Subjects.Count)
+                                </div>
+                                <div class="d-flex flex-column gap-2">
+                                    @for (int sIdx = 0; sIdx < c.Subjects.Count; sIdx++)
+                                    {
+                                        var subj = c.Subjects[sIdx];
+                                        <div class="bg-white border rounded p-2 d-flex justify-content-between align-items-center gap-2 small">
+                                            <div>
+                                                <div class="fw-bold text-dark">
+                                                    <span class="font-monospace text-primary me-1">@((sIdx + 1).ToString("D2")) · @subj.SubjectCode</span>
+                                                    @subj.SubjectTitle
+                                                </div>
+                                                <div class="text-muted" style="font-size: 12px;">@subj.TopicsCovered</div>
+                                            </div>
+                                            <span class="badge bg-light text-dark border">@(subj.HoursCount)h</span>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<!-- Interactive Study Time Finder -->
+<section class="card border shadow-sm mb-4">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+            <div>
+                <div class="small text-uppercase fw-semibold text-primary">Flexible Study Schedules</div>
+                <h2 class="h4 fw-bold text-uni mb-1">Find Available Courses by Study Time</h2>
+                <p class="small text-muted mb-0">Filter Weekday (Mon–Fri) or Weekend (Sat–Sun) classes and preferred time slots.</p>
+            </div>
+            <a asp-controller="Courses" asp-action="Index" class="small fw-semibold text-decoration-none">Open Full Catalog &rarr;</a>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <button type="button" class="btn btn-uni btn-sm time-filter-btn" data-group="" data-slot="">All Schedules</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm time-filter-btn" data-group="Weekday" data-slot="Morning">Mon–Fri Morning</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm time-filter-btn" data-group="Weekday" data-slot="Afternoon">Mon–Fri Afternoon</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm time-filter-btn" data-group="Weekday" data-slot="Evening">Mon–Fri Evening</button>
+            <button type="button" class="btn btn-outline-primary btn-sm time-filter-btn" data-group="Weekend" data-slot="">Weekend (Sat–Sun)</button>
+        </div>
+
+        <div class="row g-3" id="scheduleCards">
+            @foreach (var c in allCourses.Take(6))
+            {
+                var groups = string.Join(",", c.Meetings.Select(m => m.ScheduleGroup).Distinct());
+                var slots = string.Join(",", c.Meetings.Select(m => m.TimeSlotLabel).Distinct());
+                <div class="col-md-6 col-lg-4 schedule-course-card" data-groups="@groups" data-slots="@slots">
+                    <div class="card h-100 border bg-light overflow-hidden">
+                        <img src="@(string.IsNullOrEmpty(c.ImageUrl) ? "/images/course_it_systems_1797242876645.jpg" : c.ImageUrl)"
+                             class="card-img-top object-fit-cover" style="height: 150px;" alt="@c.CourseName" />
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="font-monospace fw-bold text-primary">@c.CourseCode</span>
+                                <span class="fw-bold @(c.IsFree ? "text-success" : "text-uni")">@(c.IsFree ? "FREE · $0" : $"${c.DiscountedFee}")</span>
+                            </div>
+                            <h6 class="fw-bold text-dark mb-1">@c.CourseName</h6>
+                            <div class="small text-muted">
+                                @(c.Meetings.Any() ? string.Join(" · ", c.Meetings.Select(m => $"{m.DayOfWeekName[..3]} {m.StartTime}–{m.EndTime}")) : "Flexible Lab")
+                            </div>
+                        </div>
+                        <div class="card-footer bg-white d-flex justify-content-between align-items-center small">
+                            <span class="text-muted">@c.AvailableSeats / @c.MaximumCapacity open</span>
+                            <a asp-controller="Courses" asp-action="Details" asp-route-id="@c.Id" class="fw-semibold text-decoration-none">Inspect Syllabus</a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Free Skill Development Courses Spotlight -->
+@if (Model.FreeCourses.Any())
+{
+    <section class="mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+            <div>
+                <div class="small text-uppercase fw-semibold text-success">100% Tuition-Free Open Access</div>
+                <h2 class="h4 fw-bold text-uni mb-1">Free Computer Skills &amp; English Courses</h2>
+                <p class="small text-muted mb-0">Build practical mastery in Microsoft Word, Excel, PowerPoint, and Practical English at zero cost.</p>
+            </div>
+            <a asp-controller="Courses" asp-action="Index" asp-route-pricing="free" class="small fw-semibold text-decoration-none">See All Free Courses &rarr;</a>
+        </div>
+        <div class="row g-4">
+            @foreach (var course in Model.FreeCourses)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 border shadow-sm overflow-hidden">
+                        <img src="@(string.IsNullOrEmpty(course.ImageUrl) ? "/images/course_office_skills_1797242877517.jpg" : course.ImageUrl)" class="course-cover" alt="@course.CourseName" />
+                        <div class="card-body d-flex flex-column">
+                            <div class="d-flex justify-content-between small mb-2">
+                                <span class="font-monospace fw-bold text-primary">@course.CourseCode</span>
+                                <span class="fw-bold text-success">FREE · $0</span>
+                            </div>
+                            <h5 class="h6 fw-bold text-dark">@course.CourseName</h5>
+                            <p class="small text-muted flex-grow-1">@course.Description</p>
+                            @if (course.Subjects.Any())
+                            {
+                                <div class="border-top pt-2 mt-2 small text-secondary">
+                                    <div class="fw-semibold text-muted mb-1">Included Subjects (@course.Subjects.Count):</div>
+                                    @foreach (var s in course.Subjects.Take(3))
+                                    {
+                                        <div class="text-truncate">&bull; @s.SubjectTitle</div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                        <div class="card-footer bg-white d-flex justify-content-between align-items-center small">
+                            <span class="text-muted">@course.AvailableSeats / @course.MaximumCapacity open</span>
+                            <a asp-controller="Courses" asp-action="Details" asp-route-id="@course.Id" class="fw-semibold text-decoration-none">View Program</a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+<!-- Registration Workflow Steps -->
+<section class="bg-white border rounded-3 p-4 shadow-sm">
+    <h2 class="h4 fw-bold text-uni mb-1">How Course Registration Works</h2>
+    <p class="small text-muted mb-4">Every student registration is verified by the University Office and paid courses are confirmed at the Account Office before enrollment approval.</p>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="p-3 bg-light border rounded-3 h-100">
+                <div class="badge bg-primary mb-2">01</div>
+                <h6 class="fw-bold text-dark">Register &amp; Get Auto Student ID</h6>
+                <p class="small text-muted mb-0">Fill out your legal details online or at the University Office to receive a generated Student ID (STU-YYYY-NNN).</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="p-3 bg-light border rounded-3 h-100">
+                <div class="badge bg-primary mb-2">02</div>
+                <h6 class="fw-bold text-dark">Office ID Check &amp; Account Office Payment</h6>
+                <p class="small text-muted mb-0">Match your physical National ID at the University Office and pay tuition for paid courses at the Account Office before start dates.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="p-3 bg-light border rounded-3 h-100">
+                <div class="badge bg-primary mb-2">03</div>
+                <h6 class="fw-bold text-dark">Weekly Timetable &amp; Official Reports</h6>
+                <p class="small text-muted mb-0">Once approved, view your weekly schedule, print your official registration summary, or export CSV records.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.explorer-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.explorer-tab').forEach(b => {
+                    b.classList.remove('border-primary', 'bg-primary-subtle');
+                    b.classList.add('bg-light');
+                });
+                btn.classList.add('border-primary', 'bg-primary-subtle');
+                btn.classList.remove('bg-light');
+                const target = btn.getAttribute('data-target');
+                document.querySelectorAll('.explorer-panel').forEach(p => p.classList.add('d-none'));
+                const el = document.getElementById(target);
+                if (el) el.classList.remove('d-none');
+            });
+        });
+
+        document.querySelectorAll('.time-filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.time-filter-btn').forEach(b => {
+                    b.classList.remove('btn-uni');
+                    if (!b.classList.contains('btn-outline-primary')) b.classList.add('btn-outline-secondary');
+                });
+                btn.classList.remove('btn-outline-secondary', 'btn-outline-primary');
+                btn.classList.add('btn-uni');
+                const group = btn.getAttribute('data-group') || '';
+                const slot = btn.getAttribute('data-slot') || '';
+                document.querySelectorAll('.schedule-course-card').forEach(card => {
+                    const g = card.getAttribute('data-groups') || '';
+                    const s = card.getAttribute('data-slots') || '';
+                    const okGroup = !group || g.includes(group);
+                    const okSlot = !slot || s.includes(slot);
+                    card.classList.toggle('d-none', !(okGroup && okSlot));
+                });
+            });
+        });
+    </script>
+}

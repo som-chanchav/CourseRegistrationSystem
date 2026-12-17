@@ -1,0 +1,100 @@
+@model StudentFormViewModel
+@{
+    ViewData["Title"] = string.IsNullOrEmpty(Model.Id) ? "Register Student at Office" : $"Edit Student: {Model.GeneratedStudentId}";
+    var departments = ViewBag.Departments as List<Department> ?? new List<Department>();
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm p-4">
+            <h4 class="fw-bold text-uni mb-3">@ViewData["Title"]</h4>
+            <form asp-action="StudentForm" method="post">
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Student ID</label>
+                        <div class="form-control bg-light font-monospace small">
+                            @(string.IsNullOrEmpty(Model.Id) ? "Auto-generated" : Model.GeneratedStudentId)
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="FirstName" class="form-label small fw-semibold"></label>
+                        <input asp-for="FirstName" class="form-control" />
+                        <span asp-validation-for="FirstName" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="LastName" class="form-label small fw-semibold"></label>
+                        <input asp-for="LastName" class="form-control" />
+                        <span asp-validation-for="LastName" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="NationalIdNumber" class="form-label small fw-semibold"></label>
+                        <input asp-for="NationalIdNumber" class="form-control font-monospace text-uppercase" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="DepartmentId" class="form-label small fw-semibold"></label>
+                        <select asp-for="DepartmentId" class="form-select">
+                            @foreach (var d in departments)
+                            {
+                                <option value="@d.Id">@d.DepartmentName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Email" class="form-label small fw-semibold"></label>
+                        @if (!string.IsNullOrEmpty(Model.Id))
+                        {
+                            <input asp-for="Email" class="form-control bg-light" readonly />
+                        }
+                        else
+                        {
+                            <input asp-for="Email" class="form-control" />
+                        }
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Phone" class="form-label small fw-semibold"></label>
+                        <input asp-for="Phone" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Gender" class="form-label small fw-semibold"></label>
+                        <select asp-for="Gender" class="form-select">
+                            <option value="Female">Female</option>
+                            <option value="Male">Male</option>
+                            <option value="Non-binary">Non-binary</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="DateOfBirth" class="form-label small fw-semibold"></label>
+                        <input asp-for="DateOfBirth" type="date" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Address" class="form-label small fw-semibold"></label>
+                        <input asp-for="Address" class="form-control" />
+                    </div>
+                    @if (string.IsNullOrEmpty(Model.Id))
+                    {
+                        <div class="col-md-6">
+                            <label asp-for="Password" class="form-label small fw-semibold">Initial Password (defaults to Student@123)</label>
+                            <input asp-for="Password" class="form-control" />
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input asp-for="IdVerified" class="form-check-input" />
+                                <label asp-for="IdVerified" class="form-check-label small fw-semibold"></label>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="mt-4 d-flex justify-content-end gap-2">
+                    <a asp-action="Students" class="btn btn-outline-secondary btn-sm">Cancel</a>
+                    <button type="submit" class="btn btn-uni btn-sm">Save Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,131 @@
+@model RegistrationSettingsPageViewModel
+@{
+    ViewData["Title"] = "Registration Settings";
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border shadow-sm p-3">
+            <div class="small text-muted">Total Registered Students</div>
+            <div class="fs-3 fw-bold text-uni">@Model.TotalRegisteredStudents</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border shadow-sm p-3">
+            <div class="small text-muted">Courses With Enrollments</div>
+            <div class="fs-3 fw-bold text-primary">@Model.TotalRegisteredCourses</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border shadow-sm p-3">
+            <div class="small text-muted">Total Credits Assigned</div>
+            <div class="fs-3 fw-bold text-success">@Model.TotalCreditsAssigned</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8 d-flex flex-column gap-4">
+        <!-- Create / Edit Policy Form -->
+        <div class="card border shadow-sm">
+            <div class="card-header bg-white fw-bold text-uni py-3">
+                @(Model.Form.Id.HasValue ? "Edit Academic Term Policy" : "Create Registration Window & Credit Policy")
+            </div>
+            <div class="card-body">
+                <form asp-action="SaveSetting" method="post" class="row g-3">
+                    <input type="hidden" name="Id" value="@Model.Form.Id" />
+                    <div class="col-md-3">
+                        <label class="form-label small fw-medium">Semester *</label>
+                        <select name="Semester" class="form-select form-select-sm">
+                            <option value="Fall" selected="@(Model.Form.Semester == "Fall")">Fall</option>
+                            <option value="Spring" selected="@(Model.Form.Semester == "Spring")">Spring</option>
+                            <option value="Summer" selected="@(Model.Form.Semester == "Summer")">Summer</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-medium">Academic Year *</label>
+                        <input name="AcademicYear" value="@Model.Form.AcademicYear" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-medium">Max Credits *</label>
+                        <input name="MaxCreditsPerStudent" type="number" min="1" max="36" value="@Model.Form.MaxCreditsPerStudent" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-medium">Add/Drop Deadline *</label>
+                        <input name="AddDropDeadline" type="date" value="@Model.Form.AddDropDeadline.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-12 d-flex flex-wrap gap-4 align-items-center">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="RegistrationOpen" value="true" checked="@Model.Form.RegistrationOpen" id="regOpen" />
+                            <label class="form-check-label small" for="regOpen">Registration Open</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="IsActive" value="true" checked="@Model.Form.IsActive" id="isActivePolicy" />
+                            <label class="form-check-label small" for="isActivePolicy">Set as Active Term Policy</label>
+                        </div>
+                        <button type="submit" class="btn btn-uni btn-sm ms-auto px-4">Save Policy</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Terms Table -->
+        <div class="card border shadow-sm">
+            <div class="card-header bg-white fw-bold py-3">Academic Term Windows</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Term</th>
+                            <th class="text-end">Max Credits</th>
+                            <th>Add/Drop Deadline</th>
+                            <th>Open</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in Model.Settings)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@s.Semester @s.AcademicYear</td>
+                                <td class="text-end font-monospace text-primary">@s.MaxCreditsPerStudent cr</td>
+                                <td>@s.AddDropDeadline.ToString("yyyy-MM-dd")</td>
+                                <td><span class="badge @(s.RegistrationOpen ? "bg-success-subtle text-success" : "bg-secondary")">@(s.RegistrationOpen ? "Open" : "Closed")</span></td>
+                                <td><span class="badge @(s.IsActive ? "bg-primary" : "bg-secondary")">@(s.IsActive ? "Active" : "Inactive")</span></td>
+                                <td class="text-end">
+                                    <a asp-action="Settings" asp-route-editId="@s.Id" class="btn btn-outline-secondary btn-sm">Edit</a>
+                                    <form asp-action="ToggleSetting" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@s.Id" />
+                                        <button type="submit" class="btn btn-outline-primary btn-sm">@(s.IsActive ? "Deactivate" : "Activate")</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card border shadow-sm">
+            <div class="card-header bg-white fw-bold py-3">
+                <i class="bi bi-calendar2-check text-primary me-2"></i>Department Distribution
+            </div>
+            <div class="list-group list-group-flush small">
+                @if (!Model.DepartmentDistribution.Any())
+                {
+                    <div class="list-group-item text-muted">No active course enrollments yet.</div>
+                }
+                @foreach (var d in Model.DepartmentDistribution)
+                {
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="fw-medium">@d.Label</span>
+                        <span class="font-monospace fw-bold text-uni">@d.Count enrollments</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,346 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var chartColors = new[] { "#0F294A", "#1D4ED8", "#0EA5E9", "#059669", "#D97706", "#6366F1" };
+}
+
+<!-- Filter Bar -->
+<div class="card border shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label small text-muted mb-1">Semester</label>
+                <select name="semester" class="form-select form-select-sm">
+                    <option value="">All Semesters</option>
+                    <option value="Fall" selected="@(Model.FilterSemester == "Fall")">Fall</option>
+                    <option value="Spring" selected="@(Model.FilterSemester == "Spring")">Spring</option>
+                    <option value="Summer" selected="@(Model.FilterSemester == "Summer")">Summer</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label small text-muted mb-1">Academic Year</label>
+                <select name="academicYear" class="form-select form-select-sm">
+                    <option value="">All Years</option>
+                    <option value="2026-2027" selected="@(Model.FilterAcademicYear == "2026-2027")">2026-2027</option>
+                    <option value="2025-2026" selected="@(Model.FilterAcademicYear == "2025-2026")">2025-2026</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <label class="form-label small text-muted mb-1">Department</label>
+                <select name="departmentId" class="form-select form-select-sm">
+                    <option value="">All Departments</option>
+                    @foreach (var d in Model.Departments)
+                    {
+                        <option value="@d.Id" selected="@(Model.FilterDepartmentId == d.Id)">@d.DepartmentName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label small text-muted mb-1">From Date</label>
+                <input type="date" name="dateFrom" value="@Model.DateFrom?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label small text-muted mb-1">To Date</label>
+                <input type="date" name="dateTo" value="@Model.DateTo?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+            </div>
+            <div class="col-sm-6 col-lg-1 d-flex gap-1">
+                <button type="submit" class="btn btn-uni btn-sm flex-grow-1">Apply</button>
+                <a asp-action="Dashboard" class="btn btn-outline-secondary btn-sm" title="Reset Filters"><i class="bi bi-arrow-counterclockwise"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 6 KPI Metric Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card border shadow-sm p-3 h-100">
+            <div class="d-flex justify-content-between small text-muted">
+                <span>Total Students</span><i class="bi bi-people text-primary"></i>
+            </div>
+            <div class="fs-3 fw-bold text-uni mt-1">@Model.TotalStudents</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card border shadow-sm p-3 h-100">
+            <div class="d-flex justify-content-between small text-muted">
+                <span>Total Courses</span><i class="bi bi-book text-primary"></i>
+            </div>
+            <div class="fs-3 fw-bold text-uni mt-1">@Model.TotalCourses</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card border shadow-sm p-3 h-100">
+            <div class="d-flex justify-content-between small text-muted">
+                <span>Active Courses</span><i class="bi bi-check2-circle text-success"></i>
+            </div>
+            <div class="fs-3 fw-bold text-success mt-1">@Model.ActiveCourses</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card border shadow-sm p-3 h-100">
+            <div class="d-flex justify-content-between small text-muted">
+                <span>Active Enrollments</span><i class="bi bi-clipboard-check text-primary"></i>
+            </div>
+            <div class="fs-3 fw-bold text-primary mt-1">@Model.ActiveEnrollments</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card border shadow-sm p-3 h-100">
+            <div class="d-flex justify-content-between small text-muted">
+                <span>Pending Approvals</span><i class="bi bi-clock text-warning"></i>
+            </div>
+            <div class="fs-3 fw-bold text-warning-emphasis mt-1">@Model.PendingEnrollments</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card border shadow-sm p-3 h-100">
+            <div class="d-flex justify-content-between small text-muted">
+                <span>Departments</span><i class="bi bi-building text-uni"></i>
+            </div>
+            <div class="fs-3 fw-bold text-uni mt-1">@Model.TotalDepartments</div>
+        </div>
+    </div>
+</div>
+
+<!-- Actionable Verification & Payment Alert Strip -->
+@if (Model.PendingIdChecks > 0 || Model.PendingEnrollments > 0 || Model.UnpaidEnrollments > 0)
+{
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-3 shadow-sm mb-4">
+        <div class="small">
+            <strong><i class="bi bi-shield-exclamation me-1"></i>Action Required: @Model.PendingIdChecks Student ID Check(s) &amp; @Model.PendingEnrollments Pending Course Enrollment(s)</strong>
+            <div class="mt-1">
+                Match students' physical National ID / Passport at the University Office to approve accounts, and confirm Account Office tuition receipts before approving paid courses (@Model.UnpaidEnrollments unpaid).
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            @if (Model.PendingIdChecks > 0)
+            {
+                <a asp-action="Students" asp-route-approvalStatus="Pending" class="btn btn-uni btn-sm fw-semibold">Verify Student IDs (@Model.PendingIdChecks)</a>
+            }
+            @if (Model.PendingEnrollments > 0)
+            {
+                <a asp-action="Enrollments" asp-route-status="Pending" class="btn btn-light btn-sm border fw-semibold">Review Payments &amp; Enrollments (@Model.PendingEnrollments)</a>
+            }
+        </div>
+    </div>
+}
+
+<!-- Quick Actions Bar -->
+<div class="card border shadow-sm mb-4">
+    <div class="card-body d-flex flex-wrap align-items-center gap-2 py-3">
+        <span class="small fw-bold text-uppercase text-muted me-2">Quick Actions:</span>
+        <a asp-action="Courses" class="btn btn-uni btn-sm fw-semibold"><i class="bi bi-plus-lg me-1"></i>Manage Courses</a>
+        <a asp-action="StudentForm" class="btn btn-outline-secondary btn-sm fw-semibold"><i class="bi bi-person-plus me-1"></i>Add Student</a>
+        <a asp-action="Departments" class="btn btn-outline-secondary btn-sm fw-semibold"><i class="bi bi-building me-1"></i>Departments</a>
+        <a asp-action="Enrollments" class="btn btn-outline-secondary btn-sm fw-semibold"><i class="bi bi-clipboard-check me-1"></i>Review Enrollments</a>
+        <a asp-action="Settings" class="btn btn-outline-secondary btn-sm fw-semibold"><i class="bi bi-sliders me-1"></i>Registration Window</a>
+        <a asp-action="Reports" class="btn btn-outline-primary btn-sm fw-semibold"><i class="bi bi-file-earmark-bar-graph me-1"></i>Reports &amp; CSV Exports</a>
+    </div>
+</div>
+
+<!-- 4 Analytics Charts -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card border shadow-sm h-100 p-3">
+            <h6 class="fw-bold mb-0">Enrollment by Department</h6>
+            <div class="small text-muted mb-3">Active enrollments distributed across departments</div>
+            @if (!Model.EnrollmentByDepartment.Any())
+            {
+                <div class="text-center text-muted small py-4">No enrollment data for selected filters.</div>
+            }
+            <div class="d-flex flex-column gap-3">
+                @for (int i = 0; i < Model.EnrollmentByDepartment.Count; i++)
+                {
+                    var item = Model.EnrollmentByDepartment[i];
+                    var col = chartColors[i % chartColors.Length];
+                    <div>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="fw-medium">@item.Label</span>
+                            <span class="font-monospace text-muted">@item.Count (@item.Percentage%)</span>
+                        </div>
+                        <div class="progress" style="height: 10px;">
+                            <div class="progress-bar" style="width: @(Math.Max(4, item.Percentage))%; background-color: @col;"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border shadow-sm h-100 p-3">
+            <h6 class="fw-bold mb-0">Course Enrollment Volume</h6>
+            <div class="small text-muted mb-3">Approved &amp; pending student registrations per course</div>
+            <div class="d-flex flex-column gap-3">
+                @foreach (var c in Model.EnrollmentByCourse)
+                {
+                    <div>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="text-truncate me-2"><strong class="font-monospace text-primary">@c.Code</strong> · @c.Name</span>
+                            <span class="font-monospace text-muted">@c.Count</span>
+                        </div>
+                        <div class="progress" style="height: 10px;">
+                            <div class="progress-bar bg-primary" style="width: @(c.WidthPercent)%;"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border shadow-sm h-100 p-3">
+            <h6 class="fw-bold mb-0">Monthly Registration Activity</h6>
+            <div class="small text-muted mb-3">Enrollment submissions grouped by calendar month</div>
+            @if (!Model.MonthlyActivity.Any())
+            {
+                <div class="text-center text-muted small py-4">No activity recorded yet.</div>
+            }
+            else
+            {
+                <div class="d-flex align-items-end gap-3 border-bottom pb-2 pt-3" style="height: 180px;">
+                    @foreach (var m in Model.MonthlyActivity)
+                    {
+                        <div class="flex-grow-1 d-flex flex-column align-items-center justify-content-end h-100">
+                            <span class="font-monospace small fw-bold mb-1">@m.Count</span>
+                            <div class="rounded-top" style="width: 40px; height: @(Math.Max(14, m.Percentage))%; background-color: #0F294A;"></div>
+                            <span class="font-monospace text-muted mt-1" style="font-size: 11px;">@m.Label</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border shadow-sm h-100 p-3">
+            <h6 class="fw-bold mb-0">Course Capacity Utilization</h6>
+            <div class="small text-muted mb-3">Seat fill ratio against maximum course limits</div>
+            <div class="d-flex flex-column gap-3">
+                @foreach (var c in Model.CapacityUtilization)
+                {
+                    var barClass = c.Percentage >= 100 ? "bg-danger" : c.Percentage >= 80 ? "bg-warning" : "bg-success";
+                    <div>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="text-truncate me-2"><strong class="font-monospace text-uni">@c.Code</strong> · @c.Name</span>
+                            <span class="font-monospace text-muted">@c.Enrolled/@c.Capacity (@c.Percentage%)</span>
+                        </div>
+                        <div class="progress" style="height: 10px;">
+                            <div class="progress-bar @barClass" style="width: @(c.Percentage)%;"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Tables & Operational Alerts -->
+<div class="row g-4">
+    <div class="col-lg-8 d-flex flex-column gap-4">
+        <div class="card border shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                <h6 class="fw-bold mb-0">Recent Course Enrollments</h6>
+                <a asp-action="Enrollments" class="small fw-semibold text-decoration-none">View All Enrollments</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Ref Code</th>
+                            <th>Student</th>
+                            <th>Course</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var e in Model.RecentEnrollments)
+                        {
+                            <tr>
+                                <td class="font-monospace">@e.EnrollmentCode</td>
+                                <td>
+                                    <span class="fw-medium">@e.Student.FirstName @e.Student.LastName</span>
+                                    <span class="font-monospace text-muted">(@e.Student.StudentId)</span>
+                                </td>
+                                <td><span class="font-monospace fw-semibold text-primary">@e.Course.CourseCode</span> · @e.Course.CourseName</td>
+                                <td class="text-muted">@e.EnrollmentDate.ToString("yyyy-MM-dd")</td>
+                                <td>
+                                    <span class="badge @(e.Status == "Approved" ? "bg-success" : e.Status == "Pending" ? "bg-warning text-dark" : "bg-secondary")">@e.Status</span>
+                                    <span class="badge @(e.PaymentStatus == "Paid" ? "bg-success-subtle text-success" : e.PaymentStatus == "Waived" ? "bg-info-subtle text-dark" : "bg-danger-subtle text-danger")">@e.PaymentStatus</span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="card border shadow-sm h-100">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                        <h6 class="fw-bold mb-0">Recent Students</h6>
+                        <a asp-action="Students" class="small text-decoration-none">Directory</a>
+                    </div>
+                    <div class="list-group list-group-flush small">
+                        @foreach (var s in Model.RecentStudents)
+                        {
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-semibold">@s.FirstName @s.LastName</div>
+                                    <div class="text-muted" style="font-size:11px;">@s.StudentId · @(s.Department?.DepartmentName ?? "Unassigned")</div>
+                                </div>
+                                <span class="badge @(s.IdVerified ? "bg-success" : "bg-warning text-dark")">@s.ApprovalStatus</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card border shadow-sm h-100">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                        <h6 class="fw-bold mb-0">Recent Courses</h6>
+                        <a asp-action="Courses" class="small text-decoration-none">Catalog</a>
+                    </div>
+                    <div class="list-group list-group-flush small">
+                        @foreach (var c in Model.RecentCourses)
+                        {
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div class="text-truncate me-2">
+                                    <div class="fw-semibold text-truncate"><span class="font-monospace text-primary">@c.CourseCode</span> · @c.CourseName</div>
+                                    <div class="text-muted" style="font-size:11px;">@c.Department.DepartmentName</div>
+                                </div>
+                                <span class="text-muted" style="font-size:11px;">@c.CreatedAt.ToString("MMM dd")</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card border shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-megaphone text-primary me-2"></i>Operational Alerts</h6>
+                <a asp-action="Announcements" class="small text-decoration-none">Announcements</a>
+            </div>
+            <div class="card-body d-flex flex-column gap-2 small">
+                @if (!Model.RecentAlerts.Any())
+                {
+                    <div class="text-muted text-center py-4">No active system alerts.</div>
+                }
+                @foreach (var a in Model.RecentAlerts)
+                {
+                    <div class="p-2.5 rounded border bg-light">
+                        <div class="fw-bold font-monospace text-uni" style="font-size: 11px;">@a.EventType</div>
+                        <div class="text-dark mt-1">@a.Details</div>
+                        <div class="text-muted mt-1" style="font-size: 10px;">@a.CreatedAt.ToString("yyyy-MM-dd HH:mm")</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

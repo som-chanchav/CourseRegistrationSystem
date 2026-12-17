@@ -1,0 +1,37 @@
+@{
+    ViewData["Title"] = "Registration Submitted";
+}
+<div class="row justify-content-center py-4">
+    <div class="col-lg-7">
+        <div class="card border-warning shadow-sm p-4 text-center">
+            <i class="bi bi-hourglass-split text-warning fs-1 mb-2"></i>
+            <h3 class="fw-bold text-uni">Registration Submitted — Pending Admin Approval</h3>
+            <p class="text-muted">Administration has been notified of your application for <strong>@TempData["StudentFullName"]</strong>.</p>
+
+            <div class="row g-3 bg-light rounded p-3 my-3 text-start small">
+                <div class="col-md-4">
+                    <div class="text-muted">Generated Student ID</div>
+                    <div class="fw-bold font-monospace text-primary">@TempData["GeneratedStudentId"]</div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-muted">National ID / Passport #</div>
+                    <div class="fw-bold font-monospace">@TempData["NationalIdNumber"]</div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-muted">Approval Status</div>
+                    <div class="fw-semibold text-warning-emphasis">Pending Office ID Check</div>
+                </div>
+            </div>
+
+            <div class="alert alert-warning text-start small">
+                <strong>Next Steps:</strong>
+                <ol class="mb-0 mt-1">
+                    <li>Bring your physical National ID / Passport to the <strong>University Office</strong> so Administration can verify your identity and approve your account.</li>
+                    <li>Sign in to register for courses and pay paid tuition at the <strong>University Account Office</strong> before the deadline.</li>
+                </ol>
+            </div>
+
+            <a asp-action="Login" class="btn btn-uni mt-2">Sign In to Student Portal</a>
+        </div>
+    </div>
+</div>
